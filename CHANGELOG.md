@@ -2,6 +2,7 @@
 
 ## 0.6.0 · 12 December 2026
 
+- Right-click now issues orders by default. Left-click selects units and right-drag scrolls. Classic and Alternate remain available in Settings.
 - Added animated waterfalls, shoreline shading, swaying foliage, drifting sand and worn road surfaces.
 - Added shops, parked civilian cars, utility lines, bridge lighting and rail portals in Breakwater. Area impacts collapse scenic lots. Rubble persists in saves and leaves navigation intact.
 - Animated wheels, tread links, infantry strides, suspension and helicopter tail rotors. Added hull scorch marks, biome-specific dust and more detailed wrecks.

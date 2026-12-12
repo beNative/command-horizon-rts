@@ -323,7 +323,7 @@ func modal():
 			button("vsync",876,y+45,149,38,"VSync   "+("ON" if game.vsync else "OFF"),"Synchronize frames with the display")
 			var pixels=game.get_window().size
 			mid(570,y+102,460,"%d × %d  •  %s"%[pixels.x,pixels.y,game.renderer.trim_prefix("GPU  •  ")],14,GOLD if game.software else MUTED,MONO)
-			button("scheme",575,y+111,235,40,"Mouse   •   "+("Classic" if game.classic else "Alternate"),"Classic issues orders with left-click. Alternate uses right-click.")
+			button("scheme",575,y+111,235,40,"Mouse   •   "+["Right-click","Classic","Alternate"][game.mouse_scheme],"Right-click keeps drag scrolling. Classic uses left-click orders. Alternate uses WASD.")
 			button("detail",817,y+111,122,40,"Detail "+["Low","Auto","High"][game.detail],"Adjust how far fine scenery and model details remain visible")
 			button("back",946,y+111,79,40,"Done","",true)
 		"help":
@@ -336,6 +336,10 @@ func modal():
 				rows[5]=["Alt / Ctrl + click","Queue a waypoint / force fire, including friendly targets"]
 				rows[3]=["Left click / drag","Select or order   •   Shift toggles   •   double-click matches"]
 				rows[4]=["Right click / drag","Cancel or deselect   •   drag for rapid scrolling"]
+				if not game.left_orders:
+					rows[3]=["Left click / drag","Select   •   Shift toggles   •   click empty ground to deselect"]
+					rows[4]=["Right click / drag","Move, attack, mine or rally   •   drag to scroll"]
+					rows[5]=["Shift + right click","Queue a waypoint   •   Ctrl + left click forces fire"]
 				rows[9]=["Q / W / E","Army / aircraft / same types   •   twice for whole map"]
 			for i in rows.size():
 				label(432,y+29+i*25,rows[i][0],19,MINT,MONO)
@@ -480,7 +484,7 @@ func deck():
 	if obj.is_empty():
 		label(272,758,"Field command",23)
 		label(272,792,"Select units by dragging." if narrow else "Click or drag to select units.",18,MUTED,REG)
-		label(272,822,"Left-click for orders." if game.classic else "Right-click for orders.",18,MUTED,REG)
+		label(272,822,"Left-click for orders." if game.left_orders else "Right-click for orders.",18,MUTED,REG)
 		label(272,859,"F1   FIELD MANUAL",17,MINT,MONO)
 	else:
 		var title=s.db[obj.k].name if game.chosen.size()==1 else str(game.chosen.size())+(" structures" if obj.base else " units selected")
@@ -507,7 +511,7 @@ func deck():
 			bar(272,856,status-40,8,float(obj.work)/s.duration(k,0),GOLD)
 		elif obj.base:
 			label(272,836,"Repairing" if obj.repair else ("Offline" if obj.k=="turret" and team.low else "Operational"),18,MINT)
-			label(272,865,("LEFT-CLICK  /  RALLY" if game.classic else "RIGHT-CLICK  /  RALLY") if s.db[obj.k].has("make") else "GRID   %d"%s.db[obj.k].power,16,MUTED,MONO)
+			label(272,865,("LEFT-CLICK  /  RALLY" if game.left_orders else "RIGHT-CLICK  /  RALLY") if s.db[obj.k].has("make") else "GRID   %d"%s.db[obj.k].power,16,MUTED,MONO)
 		else:
 			var queued=" +%d"%obj.waypoints.size() if obj.waypoints.size() else ("" if narrow else "  /  %d KILLS"%kills)
 			label(272,831,obj.mode.to_upper()+queued,16,MINT,MONO)

@@ -100,10 +100,10 @@ func run(g):
 	click(action_center("slower"))
 	check(g.game_speed==0.75,"menu game speed")
 	click(action_center("normal_speed"))
-	click(action_center("scheme"))
-	check(not g.classic,"alternate mouse setting")
-	click(action_center("scheme"))
-	check(g.classic,"classic mouse setting")
+	check(g.classic and not g.left_orders,"right-click orders with classic scrolling by default")
+	for scheme in [1,2,0]:
+		click(action_center("scheme"))
+		check(g.mouse_scheme==scheme,"mouse scheme "+str(scheme))
 	click(action_center("msaa"))
 	check(g.samples==8 and g.get_viewport().msaa_3d==Viewport.MSAA_8X,"MSAA selection")
 	click(action_center("msaa"))
@@ -136,6 +136,15 @@ func run(g):
 	var cam=g.cam
 	click(cam.screen(s.entities[4].p,0.6))
 	check(g.chosen==[4],"select Bastion")
+	click(cam.screen(Vector2(34,84)))
+	check(not g.chosen and s.entities[4].mode!="move","left click on ground only deselects")
+	g.select([4])
+	click(cam.screen(Vector2(34,84)),2)
+	check(g.chosen==[4] and s.entities[4].mode=="move","right click moves selected unit")
+	click(cam.screen(Vector2(35,81)),2,null,true)
+	check(s.entities[4].waypoints.size()==1,"Shift and right click queue another destination")
+	g.handle("scheme")
+	key(KEY_X)
 	click(cam.screen(Vector2(34,84)))
 	check(s.entities[4].mode=="move","classic left-click move")
 	click(extent*0.5+Vector2(-29,-244),1,extent*0.5+Vector2(420,81))
@@ -202,7 +211,7 @@ func run(g):
 	middle_drag(here,here+shift)
 	check(cam.screen(g.sim.HQ[0]).distance_to(here+shift)<0.1 and not cam.grabbed,"middle button map grab and release")
 	var angle=cam.yaw
-	g.handle("scheme")
+	g.mouse_scheme=g.MouseScheme.CLASSIC
 	middle_drag(here,here+shift)
 	check(angle!=cam.yaw and cam.tilt<0,"classic wheel drag rotates and tilts")
 	click(here,MOUSE_BUTTON_MIDDLE)
@@ -452,7 +461,7 @@ func mouse_checks(g):
 	click(first)
 	click(empty,2)
 	check(g.chosen==[a.id] and a.mode=="move","alternate right click issues movement")
-	g.handle("scheme")
+	g.mouse_scheme=g.MouseScheme.CLASSIC
 	cam.center_at(s.HQ[0],true)
 	g.select([1])
 	g.hud.queue_redraw()

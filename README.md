@@ -2,7 +2,7 @@
 
 A single-player, 3D base-building RTS for Windows and Linux. Win by destroying the opposing command HQ. You lose when yours falls.
 
-Classic controls use left-click to select and give orders. Right-click cancels or deselects. Right-click the minimap to look elsewhere while keeping the current orders. Hold the right button and drag for rapid scrolling. Switch to **Settings → Mouse → Alternate** for right-click orders and WASD camera controls.
+Left-click to select and right-click to give orders. Left-click empty ground to deselect. Hold the right button and drag for rapid scrolling. **Settings → Mouse** cycles through **Right-click** (default), **Classic** (left-click orders) and **Alternate** (right-click orders with WASD camera controls).
 
 ## Game speed
 
@@ -39,15 +39,15 @@ Press **Ctrl + plus** or **Ctrl + minus** to change the interface size from any 
 
 1. Leave Aegis, Saffron Divide and Easy selected. Click **Deploy**. The bottom-left map marks your HQ in the southwest and your rival in the northeast. Green dots are ore.
 2. Place a flux plant and barracks on clear ground near HQ. Press **H**, then **Z** twice to queue two extra haulers. They automatically collect ore. The economy display totals deliveries in the last 60 seconds.
-3. Press **B** and build a motor works after the plant comes online. Select the barracks or motor works to queue units. Left-click a staging point with the building selected. The Rally point button also starts destination targeting. Queues hold six items. Click an individual entry for a refund.
-4. Place a supply hub near ore. It includes a hauler. Select a hauler and left-click another seam to reassign it. Build a field lab for upgrades and Tremor production. Watch power demand. A shortfall disables watchtowers, reduces radar range and slows production and research to 25%.
+3. Press **B** and build a motor works after the plant comes online. Select the barracks or motor works to queue units. Right-click a staging point with the building selected. The Rally point button also starts destination targeting. Queues hold six items. Click an individual entry for a refund.
+4. Place a supply hub near ore. It includes a hauler. Select a hauler and right-click another seam to reassign it. Build a field lab for upgrades and Tremor production. Watch power demand. A shortfall disables watchtowers, reduces radar range and slows production and research to 25%.
 5. Cover the approach with a watchtower. Combine Rangers with Bastions, add Lancers against armor and Kites against aircraft. Keep a scout ahead of your Tremors to see distant targets. Press **Tab**, then **F** and left-click the red HQ square on the minimap to advance and engage.
 
 ## Formations and queued orders
 
-Select mobile units and choose **Box**, **Line**, **Column** or **Wedge** in the Orders panel. Press **L** to cycle. Press **M** and move the pointer to preview the landing positions, then click to confirm. A left-click on open ground sends the group directly. Formation choices apply to subsequent movement orders.
+Select mobile units and choose **Box**, **Line**, **Column** or **Wedge** in the Orders panel. Press **L** to cycle. Press **M** and move the pointer to preview the landing positions, then click to confirm. A right-click on open ground sends the group directly. Formation choices apply to subsequent movement orders.
 
-Hold **Shift** and left-click more destinations to queue turns. **Shift** also appends a Move or Attack-move while targeting with **M** or **F**. A normal order replaces the queue. Press **X** to stop. The selected lead unit shows its current route in mint and future destinations in gold. Numbered segments connect waypoints. The exact path is calculated when a leg begins.
+Hold **Shift** and right-click more destinations to queue turns. **Shift** also appends a Move or Attack-move while targeting with **M** or **F**. A normal order replaces the queue. Press **X** to stop. The selected lead unit shows its current route in mint and future destinations in gold. Numbered segments connect waypoints. The exact path is calculated when a leg begins.
 
 Mixed groups travel at the pace of the slowest unit. Units take individual paths around obstacles and reform at their destinations. They can separate at narrow crossings. New obstructions and unseen buildings can change the final positions.
 
@@ -69,16 +69,16 @@ The camera keeps its center inside the battlefield. Zooming out raises the lowes
 | Input | Action |
 | --- | --- |
 | Click, drag, Shift, double-click | Select one, box-select, modify selection, select matching units on screen |
-| Left-click | Move, attack a visible opponent, assign ore or set rally |
-| Right-click / right drag | Cancel targeting, deselect or scroll rapidly |
+| Right-click | Move, attack a visible opponent, assign ore or set rally |
+| Right-click / right drag | Cancel active targeting or drag to scroll rapidly |
 | Q, W, E | Select combat units, aircraft or matching types on screen. Tap twice for the whole map |
-| L, Shift + left-click | Cycle formations, queue another destination |
+| L, Shift + right-click | Cycle formations, queue another destination |
 | F, M, G, T then left-click | Attack-move, move, guard a position, patrol from current position |
 | X, Tab, B, Z | Stop, select army, build, queue first production card |
 | Ctrl + 0–9, then 0–9 | Store, recall, repeat to center |
 | Alt + WASD, arrows, screen edges | Pan. Hold Shift for faster travel |
 | Wheel click / drag | Reset view / rotate and tilt |
-| Alt + left click | Append a waypoint |
+| Alt + right click | Append a waypoint |
 | Ctrl + left click | Force fire at a location or unit, including friendlies |
 | Ctrl + F | Lock or release the current relative positions |
 | A, S | Toggle attack-move targeting, stop |
@@ -89,7 +89,7 @@ The camera keeps its center inside the battlefield. Zooming out raises the lowes
 | Ctrl + F6–F8, F6–F8 | Store or recall a camera view |
 | R | Reset zoom, heading and tilt |
 | Ctrl + plus / minus, Ctrl + Home | Adjust the interface scale or restore 100% |
-| Minimap click or drag | Move camera. Right-click jumps without issuing an order in Classic |
+| Minimap click or drag | Move camera. Right-click orders the selected units. Classic uses right-click to jump |
 | H, Space | Select and center HQ, center current selection |
 | Shift + place | Repeat construction while funds allow |
 | F1, F3, F11 | Field manual, performance overlay, fullscreen |

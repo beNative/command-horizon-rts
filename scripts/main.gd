@@ -21,7 +21,12 @@ var groups={}
 var formation="Box"
 var locked_offsets={}
 var last_focus=-2.0
-var classic=true
+enum MouseScheme { RIGHT, CLASSIC, ALTERNATE }
+var mouse_scheme=MouseScheme.RIGHT
+var classic:bool:
+	get: return mouse_scheme!=MouseScheme.ALTERNATE
+var left_orders:bool:
+	get: return mouse_scheme==MouseScheme.CLASSIC
 var wheel_origin=null
 var wheel_moved=false
 var drag_alt=false
@@ -94,7 +99,7 @@ func _ready():
 		if not "--display-test" in args: set_process_input(false)
 		if DisplayServer.get_name()=="X11":
 			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS,true)
-		classic=true
+		mouse_scheme=MouseScheme.RIGHT
 		game_speed=1.0
 		detail=1
 		ui_percent=100
@@ -173,7 +178,7 @@ func load_options(save=false):
 		if test_mode: return
 		cfg.set_value("display","scale",ui_percent)
 		cfg.set_value("game","speed",game_speed)
-		cfg.set_value("input","classic",classic)
+		cfg.set_value("input","mouse_scheme",mouse_scheme)
 		cfg.set_value("graphics","msaa",samples)
 		cfg.set_value("graphics","vsync",vsync)
 		for key in ["speed","edges","zoom_speed","cinematic","response"]: cfg.set_value("camera",key,cam.get(key))
@@ -186,7 +191,9 @@ func load_options(save=false):
 		if saved_speed in GAME_SPEEDS: game_speed=float(saved_speed)
 		var percent=cfg.get_value("display","scale",100)
 		if percent in UI_SCALES: ui_percent=int(percent)
-		classic=cfg.get_value("input","classic",true)
+		# Existing Alternate users already use right-click and WASD.
+		var fallback=MouseScheme.RIGHT if cfg.get_value("input","classic",true) else MouseScheme.ALTERNATE
+		mouse_scheme=cfg.get_value("input","mouse_scheme",fallback)
 		var aa=cfg.get_value("graphics","msaa",4)
 		if aa in [2,4,8]: samples=int(aa)
 		vsync=cfg.get_value("graphics","vsync",false)
@@ -343,7 +350,7 @@ func finish_drag(end,append,double,waypoint=false,force=false):
 		var obj=pick(end)
 		if classic and force and chosen and not selected().base:
 			force_order(cam.ground(end),obj)
-		elif classic and waypoint and chosen and not selected().base:
+		elif left_orders and waypoint and chosen and not selected().base:
 			command(cam.ground(end),{},true)
 		elif obj and obj.side==0:
 			if double: select_types([obj.k],false,append)
@@ -352,7 +359,7 @@ func finish_drag(end,append,double,waypoint=false,force=false):
 				ids.erase(obj.id)
 				select(ids)
 			else: merge_selection([obj.id],append)
-		elif classic and chosen:
+		elif left_orders and chosen:
 			if not selected().base or sim.db[selected().k].has("make"):
 				command(cam.ground(end),obj,append)
 			elif not append: select([])
@@ -465,7 +472,7 @@ func handle(key):
 				return
 			load_options(true)
 			state=previous
-		"scheme": classic=not classic
+		"scheme": mouse_scheme=(mouse_scheme+1)%MouseScheme.size()
 		"detail":
 			detail=(detail+1)%3
 			world.detail=detail
@@ -695,7 +702,9 @@ func _input(e):
 		if e.button_index==MOUSE_BUTTON_RIGHT and not e.pressed:
 			if not scrolling and mouse.distance_to(rapid_origin)<=maxf(4,6*ui_scale):
 				if mode or blueprint: clear_mode()
-				else: select([])
+				elif left_orders: select([])
+				elif state=="play" and hud.playfield(mouse):
+					command(cam.ground(mouse),pick(mouse,1),e.shift_pressed or e.alt_pressed)
 			elif scrolling: cam.stop_motion()
 			cancel_drag()
 		return
@@ -740,7 +749,8 @@ func _input(e):
 		return
 	if state!="play": return
 	if right and classic and hud.map_rect().has_point(mouse) and not mode and not blueprint:
-		cam.center_at(hud.map_world(mouse),true)
+		if left_orders or not chosen: cam.center_at(hud.map_world(mouse),true)
+		else: command(hud.map_world(mouse),{},e.shift_pressed or e.alt_pressed)
 		return
 	if right and classic:
 		drag=null
