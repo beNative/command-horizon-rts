@@ -1,0 +1,7 @@
+.godot/
+build/
+*.tmp
+
+docs/*.png
+docs/*.log
+docs/*.jsonl
