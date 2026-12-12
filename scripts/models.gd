@@ -17,7 +17,7 @@ var trim:Color
 var shade:Color
 
 func model(k,team,r=1.0,distant=false,close=true):
-	var key=k+team.color+("_far" if distant else ("" if close else "_mid"))
+	var key=k+team.color+team.hull+("_far" if distant else ("" if close else "_mid"))
 	if meshes.has(key): return meshes[key]
 	g=Geometry.new()
 	paint=Color(team.hull)
@@ -83,6 +83,11 @@ func model(k,team,r=1.0,distant=false,close=true):
 					var chip=base+Vector3(a*0.51,0,0.31)
 					g.rod(chip,chip+Vector3(0.14*a,0.44,0.16),0.185,col,5,0.08)
 				g.cyl(p.x,0.14,p.y,0.8,0.4,Color("584c40"),6,0.8)
+		"crater":
+			for i in 4:
+				g.cyl(0,.045+i*.009,0,1.42-i*.29,.012,Color("48322a").darkened(i*.18),13)
+			for i in 12:
+				g.box(cos(i*2.4)*1.24,.08,sin(i*2.4)*1.24,.36,.15,.23,Color("675349"),0,1,Vector3(.34,i,.28))
 		"wreck":
 			g.box(0,0.22,0,1.6,0.46,2.1,Color("403534"),0.25,0.77)
 			g.box(0.35,0.47,0,0.85,0.45,1.2,DARK,0.1,0.89,Vector3(0.1,0.45,0.3))
@@ -95,9 +100,29 @@ func model(k,team,r=1.0,distant=false,close=true):
 		_: structure(k,r)
 	if k in ["hq","plant","camp","supply","factory","lab","strip","core"]:
 		architecture(team,k,r)
+		if k in ["hq","factory","lab"]:
+			for a in [-1,1]:
+				var x=a*r*.83
+				if team.speed==1:
+					g.rod(Vector3(x,.3,0),Vector3(x,3.8,0),.125,STEEL)
+					g.box(x,3.69,0,.39,.09,1.53,MINT_GLASS,.06,1,Vector3(0,0,a*.33))
+				elif team.speed<1:
+					g.box(x,1.84,0,.92,3.36,1.54,shade,.21,.76)
+					for i in 4: g.box(x,2.4+i*.22,0,.86,.09,1.53,trim,.08)
+				else:
+					g.cyl(x,1.61,0,.51,2.97,Color("94613e"),10)
+					for h in [.6,2.7,3.12]: g.cyl(x,h,0,.55,.13,trim,10)
 	if k in ["scout","tank","siege","aa","rig"]:
 		vehicle_trim(team,k)
-		if close: detail.vehicle(k)
+		if close:
+			detail.vehicle(k)
+			for a in [-1,1]:
+				if team.speed<1:
+					g.box(a*.89,.92,.17,.23,.47,1.23,shade,.08,.8)
+				elif team.speed>1:
+					g.cyl(a*.43,.89,.98,.17,.58,Color("ab6734"),8,1,AXLE)
+				else:
+					g.box(a*.53,.92,-.65,.21,.08,.68,MINT_GLASS,.04)
 	elif k in ["hq","plant","camp","supply","factory","lab","strip","core","turret","radar"]:
 		detail.building(k,r)
 	elif close and k in ["lancer","troop"]:

@@ -60,3 +60,23 @@ for name,line in {'select':'Standing by.','move':'On our way.','attack':'Engagin
     text=line.encode()
     lib.espeak_Synth(text,len(text)+1,0,1,0,1,None,None)
     write('voices/'+name,(math.tanh(s/10300)*.62+noise()*.012 for s in pcm))
+
+# Distinct faction scores and radio voices
+for faction,roots,melody in [
+    ('iron',[41,41,49,46],[2,3,4,2,6,3,4,2]),
+    ('dust',[65,73,55,49],[6,8,9,12,8,6,10,9])]:
+    def anthem(t):
+        root=roots[int(t/4)]
+        b=t*2
+        u=b%1
+        note=melody[int(b)%8]*root
+        return (.11*tone(root*2,t)+.07*tone(root*3,t))*math.sin(math.pi*(t%4)/4)+(.24*tone(note,u/2)+.08*tone(note*1.5,u/2))*math.exp(-u*5)+.22*tone(root,u/2)*math.exp(-u*3)+noise()*.08*math.exp(-u*12)
+    synth('music/'+faction,16,anthem)
+    lib.espeak_SetVoiceByName(b'en-gb' if faction=='iron' else b'en-us+f3')
+    lib.espeak_SetParameter(3,28 if faction=='iron' else 58,0)
+    lib.espeak_SetParameter(1,151 if faction=='iron' else 193,0)
+    for name,line in {'select':'Standing by.','move':'On our way.','attack':'Engaging.','warning':'Base under attack.','online':'Construction complete.','low':'Power critical.','win':'Sector secured.','loss':'Command lost.'}.items():
+        pcm.clear()
+        text=line.encode()
+        lib.espeak_Synth(text,len(text)+1,0,1,0,1,None,None)
+        write('voices/'+faction+'_'+name,(math.tanh(s/10300)*.62+noise()*.012 for s in pcm))

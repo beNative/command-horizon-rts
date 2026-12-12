@@ -18,6 +18,7 @@ var hover=""
 var double_click=false
 var mini
 var mini_tick=-1
+var bridge_count=-1
 var previews=[]
 var mini_land := PackedColorArray()
 var mini_fog := PackedByteArray()
@@ -146,6 +147,7 @@ func _draw():
 				region(Vector2(vw-1600,0))
 				profiling()
 		"atlas": battlefield_picker()
+		"operations","campaign","custom","editor": operations()
 		_: modal()
 	region()
 	for i in (game.notes.size() if game.state in ["menu","play"] else 0):
@@ -213,6 +215,7 @@ func menu():
 		box(1140,138,414,55,INK)
 		mid(1140,159,414,"Hardware acceleration unavailable",17,GOLD)
 		mid(1140,181,414,"Check the graphics driver and restart the game.",16,PAPER,REG)
+	button("operations",1140,201,414,53,"Campaign   /   Skirmish   /   Editor","Open operations")
 	button("view_reset",1471,51,70,34,"Reset","Reset camera   R")
 
 func wrap_text(x,y,w,t,px,c):
@@ -287,15 +290,15 @@ func modal():
 	box(x+35,217+inset*0.48,w-70,1,EDGE)
 	match game.state:
 		"pause":
-			for i in 7: button(["resume","save","load","settings","help","menu","exit"][i],575,(260+i*64 if compact else 245+i*75),450,54,["Resume","Save skirmish","Load skirmish","Settings","Field manual","Return to menu","Quit"][i],"",i==0,i!=2 or FileAccess.file_exists(game.Storage.PATH))
+			for i in 7: button(["resume","save","load","settings","help","menu","exit"][i],575,(260+i*64 if compact else 245+i*75),450,54,["Resume","Save skirmish","Load skirmish","Settings","Field manual","Return to workshop" if s.options.has("region") else "Return to menu","Quit"][i],"",i==0,i!=2 or FileAccess.file_exists(game.Storage.PATH))
 		"end":
-			mid(x,290,w,"Hostile HQ destroyed" if s.winner==0 else "Your HQ has fallen",26,GOLD)
+			mid(x,290,w,"Objective achieved" if s.winner==0 else "Operation lost",26,GOLD)
 			var rows=[["Duration",duration()],["Credits earned",team.earned],["Enemy losses",team.kills],["Units remaining",team.pop]]
 			for i in 4:
 				label(590,363+i*48,rows[i][0],20,MUTED,REG)
 				label(915,363+i*48,rows[i][1],23,PAPER,MONO)
-			button("start",575,595,450,64,"Play again","",true)
-			button("menu",575,668,450,53,"Return to menu")
+			button("campaign" if s.mission>=0 else "start",575,595,450,64,"Campaign" if s.mission>=0 else "Play again","",true)
+			button("menu",575,668,450,53,"Return to workshop" if s.options.has("region") else "Return to menu")
 		"settings":
 			var y=250 if compact else 230
 			var step=34 if compact else 40
@@ -355,7 +358,9 @@ func topbar():
 	box(0,60,vw,2,EDGE)
 	logo(Vector2(44,30),0.84,accent)
 	label(82,27,s.faction(0).name.to_upper(),18)
-	label(82,47,s.maps[s.theater].name.to_upper() if vw>=1550 else game.world.climate.caption,16,MUTED,MONO)
+	var subtitle=s.maps[s.theater].name.to_upper() if vw>=1550 else game.world.climate.caption
+	if vw<1550 and s.options: subtitle=s.objective()
+	label(82,47,subtitle,14 if s.options else 16,MUTED,MONO)
 	var income=0
 	for entry in team.receipts: income+=entry[1]
 	var items=[[306,"CREDITS",str(team.cash),GOLD],[472,"LAST 60 S","+"+str(income),MINT],[636,"POWER","%d / %d"%[team.demand,team.supply],RED if team.low else MINT],[807,"UNITS","%d / %d"%[team.pop,s.rules.max_units],PAPER]]
@@ -367,7 +372,7 @@ func topbar():
 		label(a[0],48,a[2],20 if vw<1200 else 24,a[3],MONO)
 	if vw>=1550:
 		label(1004,23,game.world.climate.caption,16,GOLD,MONO)
-		label(1004,47,"Destroy the hostile HQ",17)
+		label(1004,47,s.objective(),17)
 	region(Vector2(vw-1600,0))
 	mid(1291,23,105,duration(),21,PAPER,MONO)
 	button("slower",1291,29,25,25,"−","Slow down",false,game.game_speed>game.GAME_SPEEDS.front())
@@ -380,6 +385,9 @@ func topbar():
 # Static terrain is independent of navigation occupancy. Recolor only changed
 # fog cells so panning across the map never triggers a full terrain rebuild.
 func refresh_map():
+	if bridge_count!=s.nav.bridges.size():
+		reset_map()
+		bridge_count=s.nav.bridges.size()
 	if mini_tick==s.sight_revision: return
 	mini_tick=s.sight_revision
 	if mini==null:
@@ -451,10 +459,11 @@ func draw_map():
 		if not s.visible(0,e): continue
 		var p=map_point(e.p)
 		var w=7 if e.base else 4
-		box(p.x-w/2,p.y-w/2,w,w,accent if not e.side else RED)
-	for i in 2:
-		var p=map_point(s.HQ[i])
-		draw_rect(Rect2(p-Vector2.ONE*6,Vector2.ONE*12),RED if i else PAPER,false,2)
+		box(p.x-w/2,p.y-w/2,w,w,accent if not e.side else (MINT if s.allied(0,e.side) else RED))
+	for i in s.teams.size():
+		if s.fallen.has(i): continue
+		var p=map_point(s.starts[i])
+		draw_rect(Rect2(p-Vector2.ONE*6,Vector2.ONE*12),(MINT if s.allied(0,i) else RED) if i else PAPER,false,2)
 	var corners=PackedVector2Array()
 	for p in [Vector2(0,61*game.ui_scale),Vector2(size.x,61*game.ui_scale),Vector2(size.x,(dock_top()-11+dock_origin().y)*game.ui_scale),Vector2(0,(dock_top()-11+dock_origin().y)*game.ui_scale)]:
 		corners.append(map_point(cam.ground(p)))
@@ -513,7 +522,9 @@ func deck():
 			label(272,836,"Repairing" if obj.repair else ("Offline" if obj.k=="turret" and team.low else "Operational"),18,MINT)
 			var status_line="GRID   %d"%s.grid_output(obj.k,0)
 			if obj.k in ["lab","core"]:
-				status_line="RESEARCH   %d / 7"%team.tech.size()
+				status_line="RESEARCH   %d / 9"%team.tech.size()
+			elif obj.k=="hq" and team.f==0 and s.tick<s.powers.get(0,-1)-90*s.RATE:
+				status_line="GRID PULSE  +25"
 			elif s.db[obj.k].has("make"):
 				status_line="LEFT-CLICK  /  RALLY" if game.left_orders else "RIGHT-CLICK  /  RALLY"
 			label(272,865,status_line,16,MUTED,MONO)
@@ -548,6 +559,7 @@ func deck():
 				if not s.db[k].has("only") or s.db[k].only==team.f: list.append(k)
 			if s.db[obj.k].has("make") and obj.k not in ["lab","core"]: list.append("rally")
 			list.append("repair")
+			if obj.k=="hq": list.append("ability")
 			if obj.k=="supply" and team.f==2: list.append("relocate")
 		if obj.k!="hq": list.append("sell")
 	if list.size()==0: label(grid_x+10,818,"Construction in progress",20,MUTED)
@@ -598,7 +610,9 @@ func card(k,x,y,obj,w,h):
 		if d.has("power") and d.power<0: tip+="    "+str(ceili(-d.power*s.faction(0).power))+" power"
 		if reason: tip=reason+"  •  "+tip
 	else:
-		var commands={"rally":["Rally point","FLAG","Click a destination for new units"],"move":["Move","M","Move without engaging"],"advance":["Attack-move","F","Advance and engage contacts"],"guard":["Guard","G","Defend a chosen location"],"patrol":["Patrol","T","Walk between here and a chosen point"],"stop":["Stop","X","Cancel current order"],"hold":["Hold","•","Stay here and fire at nearby enemies"],"repair":["Repair","ON" if obj.get("repair") else "OFF","Restore 8 HP per 2 credits"],"sell":["Demolish","+80%" if obj.get("build") else "+50%","Remove structure and salvage credits"],"relocate":["Relocate","FREE","Move this hub to another valid site"]}
+		var left=maxi(0,ceili((s.powers.get(0,-1)-s.tick)/float(s.RATE)))
+		if k=="ability" and left: reason="Recharging"
+		var commands={"ability":[s.SKILLS[team.f],str(left)+" s" if left else "READY",s.SKILL_INFO[team.f]+"   •   120 s cooldown"],"rally":["Rally point","FLAG","Click a destination for new units"],"move":["Move","M","Move without engaging"],"advance":["Attack-move","F","Advance and engage contacts"],"guard":["Guard","G","Defend a chosen location"],"patrol":["Patrol","T","Walk between here and a chosen point"],"stop":["Stop","X","Cancel current order"],"hold":["Hold","•","Stay here and fire at nearby enemies"],"repair":["Repair","ON" if obj.get("repair") else "OFF","Restore 8 HP per 2 credits"],"sell":["Demolish","+80%" if obj.get("build") else ("+75%" if team.tech.has("salvage") else "+50%"),"Remove structure and salvage credits"],"relocate":["Relocate","FREE","Move this hub to another valid site"]}
 		title=commands[k][0]
 		cost=commands[k][1]
 		tip=commands[k][2]
@@ -747,7 +761,7 @@ func overlay():
 					break
 		if chosen or e.hp<e.maxhp*0.999 or (e.side and cam.size<39) or e.build:
 			var w=82 if e.base else (24 if cam.size>=39 else 37)
-			bar(p.x-w/2,p.y-7,w,6,float(e.hp)/e.maxhp,RED if e.side else MINT)
+			bar(p.x-w/2,p.y-7,w,6,float(e.hp)/e.maxhp,MINT if s.allied(0,e.side) else RED)
 			if e.build: bar(p.x-w/2,p.y,w,5,1.0-float(e.build)/e.duration,GOLD)
 			if e.kills and not e.base: label(p.x+w/2+4,p.y,str(mini(e.kills,3)),15,GOLD,MONO)
 	if game.drag!=null:
@@ -788,7 +802,7 @@ func overlay():
 		var unit=game.selected()
 		if game.classic and unit and not unit.base and Input.is_key_pressed(KEY_CTRL):
 			pointer_badge("attack",RED)
-		elif target and not target.side:
+		elif target and s.allied(0,target.side):
 			pointer_badge("select",MINT)
 		elif target:
 			hover=s.db[target.k].name+"    /    "+str(ceili(target.hp))+" HP"
@@ -817,3 +831,83 @@ func profiling():
 		var px=17
 		while px>11 and MONO.get_string_size(items[i],HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>384: px-=1
 		label(1177,113+i*31,items[i],px,GOLD if game.software and i==3 else MINT,MONO,388)
+
+func operations():
+	var op=game.ops
+	var scale_factor=minf(1.,minf(vw/980.,vh/600.))*game.ui_scale
+	ui=Transform2D(0.,Vector2.ONE*scale_factor,0.,(size-Vector2(940,566)*scale_factor)*.5)
+	draw_set_transform_matrix(ui)
+	mouse=ui.affine_inverse()*game.mouse
+	box(-2000,-2000,5000,5000,Color("06111bdc"))
+	panel(0,0,940,566)
+	box(0,0,940,4,GOLD)
+	var titles={"operations":"Operations","campaign":"Campaign   /   The northern corridor","custom":"Skirmish setup","editor":"Map workshop"}
+	label(26,48,titles[game.state],30)
+	button("op-back" if game.state=="operations" else "operations",784,16,130,41,"Back   Esc")
+	match game.state:
+		"operations":
+			var rows=[["campaign","Campaign","Three linked operations. Complete each mission to open the next."],["custom","Custom skirmish","Choose players, alliances, opponent style, starting funds and objectives."],["editor","Map workshop","Design a two-player battlefield, test it and share your map."]]
+			for i in rows.size():
+				var y=92+i*145
+				button(rows[i][0],28,y,273,104,rows[i][1],"",i==0)
+				wrap_text(338,y+44,531,rows[i][2],21,PAPER)
+		"campaign":
+			for i in s.MISSIONS.size():
+				var data=s.MISSIONS[i]
+				var y=84+i*151
+				box(24,y,892,137,TILE)
+				label(42,y+32,"%02d    %s"%[i+1,data[0]],22,GOLD)
+				wrap_text(43,y+64,580,data[2],18,PAPER)
+				button("mission-"+str(i),655,y+36,235,62,"Replay" if i<op.unlocked else ("Deploy" if i==op.unlocked else "Locked"),"",i==op.unlocked,i<=op.unlocked)
+		"custom":
+			var rows=[["players","Players",str(op.count)+"   /   "+("Frontier" if op.count>2 else s.maps[game.theater].name)],["alliance","Teams","Two alliances" if op.count>2 and op.allies else "Free for all"],["cash","Starting credits",str(op.CREDIT[op.money])],["style","AI personality",op.STYLES[op.style]],["income","Victory","Earn 10,000 or eliminate" if op.income else "Eliminate rival HQs"]]
+			for i in rows.size():
+				var y=85+i*68
+				label(58,y+34,rows[i][1],20,MUTED)
+				button(rows[i][0],325,y,551,51,rows[i][2],"",false,i!=1 or op.count>2)
+			label(58,451,"One human commander. Other slots use AI. Larger maps retain the selected biome.",18,PAPER)
+			button("launch",58,475,818,61,"Deploy", "",true)
+		"editor":
+			var d=op.draft
+			var origin=op.BOARD.position
+			var nav=op.preview
+			draw_rect(op.BOARD,Color(s.maps[d.map].soil).darkened(.29))
+			for x in [d.lane,112-d.lane]: box(origin.x+x*4-7,origin.y,14,448,Color("84735f"))
+			for z in 112: box(origin.x+nav.river_x(z)*4-14,origin.y+z*4,28,4,Color("236d91"))
+			for z in d.bridges:
+				box(origin.x+d.lane*4,origin.y+z*4-7,(112-2*d.lane)*4,14,Color("897964"))
+				box(origin.x+206,origin.y+z*4-10,36,20,LIGHT_EDITOR)
+			for key in ["hills","sites","trees","ore"]:
+				for v in d[key]:
+					var p=Vector2(v[0],v[1])
+					for at in [p,Vector2(112,112)-p]:
+						var pos=origin+at*4
+						match key:
+							"hills": draw_circle(pos,16,Color("594b45"))
+							"sites": draw_rect(Rect2(pos-Vector2(13,13),Vector2(26,26)),GOLD)
+							"trees": draw_circle(pos,10,Color("245338"))
+							"ore": draw_circle(pos,8,MINT)
+			for i in 2:
+				var pos=origin+op.starts()[i]*4
+				draw_rect(Rect2(pos-Vector2(13,13),Vector2(26,26)),RED if i else Color("239aff"))
+				mid(pos.x-16,pos.y+6,32,"HQ",14)
+			hit(op.BOARD,"paint")
+			for i in 8:
+				button("brush-"+str(i),496+105*(i%4),78+floori(i/4.)*49,100,43,op.TOOLS[i],"",op.brush==i)
+			button("biome",496,187,415,42,s.maps[d.map].biome)
+			button("weather",496,236,202,42,op.WEATHER[d.weather])
+			button("bend",704,236,207,42,"River bend   "+str(d.bend))
+			button("slot",496,301,132,42,"Slot "+str(op.slot))
+			button("load-map",636,301,132,42,"Load")
+			button("save-map",776,301,135,42,"Save")
+			button("undo",496,350,202,42,"Undo","",false,not op.undo.is_empty())
+			button("folder",704,350,207,42,"Open map folder")
+			wrap_text(497,423,412,op.message if op.message else "Click to place. Erase near the river to remove a bridge.",17,MUTED)
+			button("test-map",496,473,415,53,"Test battlefield","",true)
+
+const LIGHT_EDITOR=Color("dfd2ad")
+
+func board_point(point):
+	for item in actions:
+		if item[1]=="paint": return (point-item[0].position)*112./item[0].size
+	return Vector2.ZERO

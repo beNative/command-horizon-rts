@@ -1,7 +1,7 @@
 extends RefCounted
 
 func valid(s,e,v):
-	if v.is_empty() or v.side==e.side or v.hp<=0: return false
+	if v.is_empty() or s.allied(v.side,e.side) or v.hp<=0: return false
 	if v.air and s.db[e.k].type not in ["bolt","sky"]: return false
 	return s.visible(e.side,v)
 
@@ -13,7 +13,7 @@ func find_target(s,e):
 	var locked=s.entities.get(e.target,{})
 	if valid(s,e,locked) and e.p.distance_to(locked.p)<=reach+locked.r: return locked
 	for v in s.near(e.p,reach+3):
-		if v.side==e.side: continue
+		if s.allied(v.side,e.side): continue
 		var dist=e.p.distance_to(v.p)-v.r
 		if dist>reach or not valid(s,e,v): continue
 		var rank=dist+(6 if v.base and v.k!="turret" else 0)
@@ -60,7 +60,7 @@ func resolve(s):
 		s.event("impact",shot.end,shot.side,shot.aoe)
 		if shot.aoe:
 			for u in s.near(shot.end,shot.aoe+3):
-				if (shot.get("forced",false) or u.side!=shot.side) and not u.air and u.p.distance_to(shot.end)<shot.aoe+u.r:
+				if (shot.get("forced",false) or not s.allied(u.side,shot.side)) and not u.air and u.p.distance_to(shot.end)<shot.aoe+u.r:
 					hit(s,u,shot)
 		elif not v.is_empty(): hit(s,v,shot)
 		elif shot.target==0:
@@ -70,7 +70,7 @@ func resolve(s):
 					break
 
 func hit(s,v,shot):
-	if v.hp<=0: return
+	if v.hp<=0 or not s.entities.has(v.id): return
 	var cls=s.db[v.k].get("class","base")
 	var amount=shot.power*s.rules.multipliers[shot.kind].get(cls,1)
 	if not v.base and s.teams[v.side].tech.has("armor"): amount*=0.8

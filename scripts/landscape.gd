@@ -16,6 +16,7 @@ var tiles={}
 var accents={}
 var fine_meshes=[]
 var sites={}
+var decks={}
 var shade=Image.create(896,896,false,Image.FORMAT_RGBA8)
 var stamps={}
 
@@ -65,8 +66,11 @@ func build(nav,index,data):
 		var approach=(nav.road_start+52.5)*0.5
 		road(approach,b,52.5-nav.road_start,0.0)
 		road(112-approach,b,52.5-nav.road_start,0.0)
+		g=Geometry.new()
 		if theme in ["meadow","autumn","tropic","snow","port"]:
 			scenery.bridge(g,b)
+			decks[b]=g.finish()
+			g=ground
 			continue
 		g.box(56,0.008,b,9,0.1,7.65,Color("625e56"),0.1)
 		for a in [-1,1]:
@@ -76,6 +80,8 @@ func build(nav,index,data):
 		for i in 9: g.box(52+i,0.07,b,0.93,0.05,6.95,Color("847d6c"))
 		for i in 5: g.box(52+i*2,0.106,b,0.92,0.02,0.12,Color("f6cb82"))
 		crossing(b)
+		decks[b]=g.finish()
+		g=ground
 	for x in [nav.lane,112-nav.lane]:
 		road(x,56,112,PI/2)
 		if theme=="port": scenery.railway(g,x)
@@ -150,6 +156,11 @@ func build(nav,index,data):
 			g.quad(Vector3(a[0],a[1],z),Vector3(b[0],b[1],z),Vector3(b[0]+(shift if j<4 else 0),b[1],z+1),Vector3(a[0]+(shift if j>0 else 0),a[1],z+1),soil if j in [0,4] else stone)
 		g.quad(Vector3(x0-3.48,-0.12,z),Vector3(x0+3.48,-0.12,z),Vector3(x1+3.48,-0.12,z+1),Vector3(x1-3.48,-0.12,z+1),Color(region.water))
 	g.box(56,-0.36,56,260,0.12,260,stone.darkened(0.35))
+	for entry in data.get("trees",[]):
+		var pos=Vector2(entry[0],entry[1])
+		for center in [pos,Vector2(112,112)-pos]:
+			tile(center.x,center.y)
+			for j in 5: tree(center.x+sin(j*2.4)*1.6,0,center.y+cos(j*2.4)*1.6,3+j*.31)
 	var meshes=[ground.finish()]
 	for batch in tiles.values():
 		if not batch.vertices.is_empty(): meshes.append(batch.finish())

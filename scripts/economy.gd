@@ -19,7 +19,10 @@ func power(s):
 		var net=s.grid_output(e.k,e.side)
 		if net>0: team.supply+=net
 		else: team.demand+=ceili(-net*s.faction(e.side).power)
-	for team in s.teams: team.low=team.demand>team.supply
+	for i in s.teams.size():
+		var team=s.teams[i]
+		if team.f==0 and s.tick<s.powers.get(i,-1)-90*s.RATE: team.supply+=25
+		team.low=team.demand>team.supply
 
 func collect(s,e):
 	var team=s.teams[e.side]

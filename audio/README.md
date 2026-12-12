@@ -4,10 +4,10 @@ Sound.gd mixes four groups. Copy WAV files under the same relative paths inside 
 
 | Directory | WAV names |
 | --- | --- |
-| music | horizon |
+| music | horizon, iron, dust |
 | effects | wind, engine, fire, boom, build |
 | ui | click, error, ready, income |
-| voices | select, move, attack, online, warning, low, win, loss |
+| voices | select, move, attack, online, warning, low, win, loss. Iron and Dust variants use the prefixes `iron_` and `dust_`. |
 
 For example, replace `user://audio/voices/select.wav` for the selection acknowledgement or `user://audio/music/horizon.wav` for the soundtrack. Missing overrides fall back to the packaged bank.
 

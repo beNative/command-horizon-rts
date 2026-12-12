@@ -28,6 +28,19 @@ var bins = {}
 var tick := 0
 var next_id := 1
 var winner := -1
+var starts=HQ.duplicate()
+var options={}
+var mission=-1
+var fallen={}
+var scars=[]
+var bridge_hits={}
+var colors=[]
+var powers={}
+const MISSIONS=[
+	["First light",3,"The port is cut off. Deliver 3000 credits of ore to fund a relief convoy. A scouting party will join you. Labs are offline."],
+	["Whiteout",2,"The convoy is crossing the pass. Hold HQ for 180 seconds while it clears the ridge. Field labs are now available."],
+	["Break the blockade",7,"The convoy reached the coast. Destroy the hostile HQ to reopen the port. The Tech nexus and airfield are available."]
+]
 var theater := 0
 var difficulty := 1
 var dirty := true
@@ -36,41 +49,121 @@ var rng=RandomNumberGenerator.new()
 func read(file):
 	return JSON.parse_string(FileAccess.get_file_as_string(file))
 
-func _init(f=0,enemy=1,map=0,level=1,duel=false,seed_value=1729):
+func _init(f=0,enemy=1,map=0,level=1,duel=false,seed_value=1729,settings={}):
 	rng.seed=seed_value
 	theater=map
 	difficulty=level
+	options=settings.duplicate(true)
+	mission=options.get("mission",-1)
+	var count=options.get("count",2)
+	if options.has("region"):
+		maps[map]=options.region
+		starts=options.starts
+	elif count>2:
+		var arena=maps[map].duplicate(true)
+		arena.name="Frontier "+str(count)
+		arena.hills=[[39,28,4],[33,56,4],[40,84,4]]
+		arena.sites=[[8,56,3]]
+		arena.bridges=[15,42,70,97]
+		arena.ore=[[28,13],[27,39],[27,73],[28,99],[46,56]]
+		arena.bend=0
+		arena.lane=23
+		maps[map]=arena
+		starts=[]
+		for row in [[91,21],[94,18,56],[96,16,69,43]][int(count/2)-2]:
+			starts.append(Vector2(15,row))
+			starts.append(Vector2(97,112-row))
+		rules.max_units=mini(125,360/count)
 	nav=Navigation.new(maps[map])
-	for side in 2:
-		teams.append({"f":[f,enemy][side],"cash":int(rules.starting_credits),"earned":0,"kills":0,"tech":{},"receipts":[]})
+	for side in count:
+		teams.append({"f":([f,enemy][side] if side<2 else (f+side)%3),"cash":int(options.get("cash",rules.starting_credits)),"earned":0,"kills":0,"tech":{},"receipts":[]})
 		fog.append(Image.create(113,113,false,Image.FORMAT_R8))
 		explored.append(Image.create(113,113,false,Image.FORMAT_R8))
-		var p=HQ[side]
-		var signum=1-side*2
+		var style=rules.factions[teams[side].f].duplicate()
+		if side>=2: style.color=["30e2bc","d956c5","b1db56","f29b55","9b91ff","ff7084"][side-2]
+		colors.append(style)
+		var p=starts[side]
+		var signum=1-2*(side%2)
 		add("hq",side,p)
 		add("rig",side,p+Vector2(-5,-2)*signum)
 		add("scout",side,p+Vector2(4,-5)*signum)
 		add("tank",side,p+Vector2(7,-2)*signum)
 		for n in 3: add("troop",side,p+Vector2(n+3,-8)*signum)
-		if side==1 or duel: bots[side]=Commander.new(side,level)
+		if options.has("region"):
+			for u in entities.values():
+				if u.side==side and not u.base:
+					u.p=nav.nearest(u.p,p)
+					u.prev=u.p
+		if side!=0 or duel: bots[side]=Commander.new(side,level)
 	refresh()
 	vision()
 
-func faction(side): return rules.factions[teams[side].f]
+func faction(side): return colors[side]
+
+func allied(a,b):
+	return a==b or (options.get("allies",false) and a%2==b%2)
+
+func enemy_base(side):
+	var best=-1
+	var distance=INF
+	for i in teams.size():
+		if allied(i,side) or fallen.has(i): continue
+		var d=starts[side].distance_squared_to(starts[i])
+		if d<distance:
+			distance=d
+			best=i
+	return best
+
+func objective():
+	if mission==1: return "Hold for %d s"%maxi(0,180-tick/RATE)
+	if mission==0 or options.get("income",false): return "Deliver %d / %d"%[teams[0].earned,3000 if mission==0 else 10000]
+	return "Destroy hostile HQs" if teams.size()>2 else "Destroy the hostile HQ"
+
+const SKILLS=["Grid pulse","Maintenance","Trade convoy"]
+const SKILL_INFO=["Boost grid output by 25 for 30 seconds","Restore 180 HP to each completed building","Receive 400 credits"]
+func activate(side):
+	if tick<powers.get(side,-1) or fallen.has(side): return false
+	powers[side]=tick+120*RATE
+	match teams[side].f:
+		0: dirty=true
+		1:
+			for u in entities.values():
+				if u.side==side and u.base and not u.build: u.hp=minf(u.maxhp,u.hp+180)
+		2: teams[side].cash+=400
+	return true
+
+func scenario_tick():
+	if winner>=0: return
+	if mission==1 and tick>=180*RATE: winner=0
+	if mission==0 or options.get("income",false):
+		for i in teams.size():
+			if mission==0 and i: continue
+			if not fallen.has(i) and teams[i].earned>=(3000 if mission==0 else 10000):
+				winner=0 if allied(i,0) else i
+				return
+	if mission>=0 and tick==[350,600,800][mission] and (mission==0 or not fallen.has(1)):
+		var side=0 if mission==0 else 1
+		for i in 4:
+			var u=add("scout" if mission!=1 else "tank",side,nav.nearest(starts[side]+Vector2(i*2-3,6),starts[side]))
+			if side: order([u.id],"advance",starts[0])
+		event("reinforce",starts[0],0,side)
+
 func price(k,side): return roundi(db[k].get("cost",0)*faction(side).price/5.0)*5
 func duration(k,side):
 	var d=db[k]
 	var ticks=d.get("time",0)*RATE*faction(side).time
+	if d.has("power") and teams[side].tech.has("prefab"): ticks*=.8
+	if k in db.factory.make and teams[side].tech.has("forge"): ticks*=.85
 	if not d.has("power") and not d.has("tech") and teams[side].tech.has("automation"):
 		ticks*=0.8
 	return maxi(1,roundi(ticks))
 
 func capacity(side):
 	var t=teams[side]
-	return int(rules.cargo)+(10 if t.f==2 else 0)+(50 if t.tech.has("freight") else 0)
+	return int(rules.cargo)+(10 if t.f==2 else 0)+(35 if t.tech.has("reclaim") else 0)+(50 if t.tech.has("freight") else 0)
 
 func grid_output(k,side):
-	return db[k].power+(8 if k=="plant" and teams[side].tech.has("grid") else 0)
+	return db[k].power+(10 if k=="plant" and teams[side].tech.has("solar") else 0)+(8 if k=="plant" and teams[side].tech.has("grid") else 0)
 
 func alt(e): return 3.8 if e.air else (1.85 if e.base else 0.8)
 
@@ -82,7 +175,7 @@ func add(k,side,p,building=false):
 	"base":base,"air":d.get("class","")=="air","build":duration(k,side) if building else 0,"duration":duration(k,side),
 	"queue":[],"work":0,"repair":false,"rally":Vector2.ZERO,"cargo":0,"wait":0,"seam":-1,
 	"mode":"mine" if k=="rig" else "idle","goal":p,"origin":p,"target":0,"lock":0,"kills":0,
-	"cool":0,"fired":-500,"hurt":-500,"facing":Vector2(1,-1).normalized()*(1-side*2),
+	"cool":0,"fired":-500,"hurt":-500,"facing":Vector2(1,-1).normalized()*(1-2*(side%2)),
 	"waypoints":[],"pace":0.0,"cruise":0.0,"arrival":Vector2.ZERO,
 	"path":PackedVector2Array(),"rev":-1,"dest":Vector2.ZERO,"step":0}
 	entities[next_id]=e
@@ -92,8 +185,8 @@ func add(k,side,p,building=false):
 	return e
 
 func deploy(b,k):
-	var goal=b.rally if b.rally!=Vector2.ZERO else b.p+Vector2(6,-6)*(1-b.side*2)
-	var exit_dir=Vector2(0,1-2*b.side) if b.k=="factory" else b.p.direction_to(goal)
+	var goal=b.rally if b.rally!=Vector2.ZERO else b.p+Vector2(6,-6)*(1-2*(b.side%2))
+	var exit_dir=Vector2(0,1-2*(b.side%2)) if b.k=="factory" else b.p.direction_to(goal)
 	var p=nav.nearest(b.p+exit_dir*(b.r+1.6),goal)
 	var e=add(k,b.side,p)
 	if b.k=="factory":
@@ -108,13 +201,34 @@ func deploy(b,k):
 func remove(e):
 	entities.erase(e.id)
 	if e.base: nav.occupy(e.p,e.r,false)
-	if e.k=="hq": winner=1-e.side
+	if e.k=="hq":
+		fallen[e.side]=true
+		if e.side==0: winner=maxi(1,enemy_base(0))
+		elif enemy_base(0)<0 and mission not in [0,1]: winner=0
+		if teams.size()>2 or mission in [0,1]:
+			for u in entities.values():
+				if u.side==e.side:
+					entities.erase(u.id)
+					if u.base: nav.occupy(u.p,u.r,false)
 	event("death",e.p,e.side,e.k)
 	dirty=true
 
 func event(kind,p,side,data):
 	# Collapsed scenery keeps the original impassable footprint.
 	if kind=="impact" and data>0:
+		if absf(p.x-nav.river_x(p.y))>4 and scars.size()<160 and not scars.any(func(q):return p.distance_squared_to(q)<2):
+			scars.append(p)
+		for b in nav.bridges:
+			if abs(p.x-56)>4 or abs(p.y-b)>3 or nav.bridges.size()<2: continue
+			bridge_hits[b]=bridge_hits.get(b,0)+1
+			if bridge_hits[b]>=4:
+				nav.collapse(b)
+				for u in entities.values():
+					if not u.air and abs(u.p.x-56)<4 and abs(u.p.y-b)<4:
+						u.p=nav.nearest(u.p,u.p)
+						u.prev=u.p
+				events.append(["collapse",Vector2(56,b),side,b])
+			break
 		for i in nav.lots:
 			if ruins.has(i): continue
 			var h=nav.hills[i]
@@ -129,6 +243,7 @@ func refresh():
 func requirement(k,side):
 	var d=db[k]
 	var t=teams[side]
+	if side==0 and mission>=0 and ((mission==0 and k=="lab") or (mission<2 and k in ["core","strip"])): return "Campaign locked"
 	if d.has("only") and t.f!=d.only: return "Faction exclusive"
 	if d.has("need") and not t.has.has(d.need): return "Requires "+db[d.need].name
 	if d.has("tech"):
@@ -191,7 +306,7 @@ func cancel(b,index=-1):
 func sell(b):
 	if b.k=="hq" or not b.base: return
 	while b.queue.size(): cancel(b)
-	teams[b.side].cash+=int(price(b.k,b.side)*(0.8 if b.build else 0.5))
+	teams[b.side].cash+=int(price(b.k,b.side)*(.8 if b.build else (.75 if teams[b.side].tech.has("salvage") else .5)))
 	remove(b)
 
 func begin_leg(e,leg):
@@ -364,7 +479,7 @@ func seen(side,p):
 	return fog[side].get_pixelv(Vector2i(p.round())).r>0.8
 
 func visible(side,e):
-	if e.side==side: return true
+	if allied(e.side,side): return true
 	if not seen(side,e.p): return false
 	if e.k=="scout" and teams[e.side].f==2 and tick-e.fired>22:
 		for u in entities.values():
@@ -395,26 +510,33 @@ func restore_sight(side:int,bytes:PackedByteArray):
 
 func vision():
 	sight_revision+=1
-	for side in 2: fog[side].copy_from(explored[side])
+	for side in teams.size(): fog[side].copy_from(explored[side])
 	for e in entities.values():
 		var radius=roundi(db[e.k].get("see",13)*faction(e.side).sight)
+		if e.k=="radar" and teams[e.side].tech.has("relay"): radius=roundi(radius*1.25)
 		if e.build or (e.k=="radar" and teams[e.side].low): radius=5
 		if not sight_stamps.has(radius): sight_stamps[radius]=sight_stamp(radius)
 		var stamp=sight_stamps[radius]
 		var corner=Vector2i(e.p.round())-Vector2i.ONE*radius
-		fog[e.side].blit_rect_mask(stamp[1],stamp[0],stamp[3],corner)
-		explored[e.side].blit_rect_mask(stamp[2],stamp[0],stamp[3],corner)
+		for side in teams.size():
+			if allied(side,e.side):
+				fog[side].blit_rect_mask(stamp[1],stamp[0],stamp[3],corner)
+				explored[side].blit_rect_mask(stamp[2],stamp[0],stamp[3],corner)
 
 func step():
 	if winner>=0: return
 	events.clear()
 	tick+=1
+	for side in powers:
+		if tick==powers[side]-90*RATE: dirty=true
 	if dirty: refresh()
 	if tick%3==0: vision()
 	for team in teams:
 		while team.receipts.size() and tick-team.receipts[0][0]>600: team.receipts.pop_front()
 	for side in bots:
-		if tick%[29,18,11][difficulty]==side: bots[side].think(self)
+		if not fallen.has(side) and tick%[29,18,11][difficulty]==side:
+			if options and tick>400 and (teams[side].f!=0 or teams[side].low): activate(side)
+			bots[side].think(self)
 	partition()
 	for e in entities.values():
 		act(e)
@@ -422,3 +544,4 @@ func step():
 			e.pace=0.0
 			if e.k!="rig": spread(e)
 	combat.resolve(self)
+	if options: scenario_tick()

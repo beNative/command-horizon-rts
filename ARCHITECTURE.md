@@ -17,9 +17,9 @@ The main scene creates a camera, world, audio mixer and canvas overlay. A fixed-
 | geometry, models, fabrication, landscape, world | Procedural surfaces, cached team meshes, materials, animated attachments, transient effects |
 | sound | Pooled players, WAV overrides and gain control |
 
-A tick refreshes dirty power and production indexes, updates vision every third tick, schedules the two commanders on different phases, partitions units into eight-unit cells, advances actors and resolves shots. A structure can change occupancy immediately. Route caches invalidate on a map revision or a moved destination. Local steering adjusts each step, with a second separation pass for stationary combat units. The ground is planar and uses circular clearance approximations. Aerial movement ignores the grid. Shots do not raycast against scenery.
+A tick refreshes dirty power and production indexes, updates vision every third tick, schedules AI commanders on different phases, partitions units into eight-unit cells, advances actors and resolves shots. A structure can change occupancy immediately. Route caches invalidate on a map revision or a moved destination. Local steering adjusts each step, with a second separation pass for stationary combat units. The ground is planar and uses circular clearance approximations. Aerial movement ignores the grid. Shots do not raycast against scenery.
 
-Each team's R8 image records unexplored, explored and currently visible areas. The player's image drives the fog shader and minimap. Contacts require current sight. The map explicitly discloses both starting HQ positions and seam locations. Scenery and terrain remain faintly visible through fog.
+Each team's R8 image records unexplored, explored and currently visible areas. The player's image drives the fog shader and minimap. Contacts require current sight. The map explicitly discloses all starting HQ positions and seam locations. Scenery and terrain remain faintly visible through fog.
 
 ## Data and persistence
 
@@ -73,3 +73,9 @@ Geometry reserves UV.x for joint IDs and UV.y for wheel pivots, stride signs, tr
 Climate derives local time, sun direction and the regional forecast from the simulation tick plus the interpolation fraction. It publishes darkness, wetness, weather strength and time through the sky_state shader global. One instanced precipitation layer and a moving haze layer sit behind the HUD. Wet surfaces use specular highlights and a sky approximation. The four projected lights are pooled and limited to visible entities.
 
 Industrial prerequisites refer to completed research IDs. The simulation computes effective power, vehicle capacity and production duration for both teams. Factory exits and supply deliveries carry tick stamps in the existing entity save data. The renderer uses them to animate shutters, vehicle rollouts and parcels without advancing game state.
+
+## Operations
+
+The optional simulation settings dictionary selects the campaign, Frontier arena or a sandbox map. Starts are instance data. Alliances use alternating commander indices and share vision while orders remain owner-specific. A commander drops out on HQ loss. Losing the human HQ ends play immediately. Save data embeds the scenario options, bot states, fog images, ability timers, eliminated sides, bridge hits and terrain scars. Original duel saves fall back to their existing two-team data.
+
+The workshop uses the navigation preview for the river profile. Before deployment the editor checks HQ clearances and complete routes to ore and the opposing start. The landscape cache includes the region and start positions. Bridge meshes are separate from ground batches so collapse can remove a deck while the grid revision reroutes ground traffic.

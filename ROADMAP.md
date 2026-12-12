@@ -10,7 +10,7 @@
 
 ## Gameplay and presentation
 
-- Add more faction-specific production chains, unique animation sets, richer destruction, destructible scenery and objectives beyond skirmish HQ destruction. Current armies share most chassis and technology. Hills block ground routes but provide no elevation combat bonus. Aircraft hover at their destinations.
+- Expand the exclusive research branches, campaign objectives and workshop tools. Current armies share most chassis and technology. Hills block ground routes but provide no elevation combat bonus. Aircraft hover at their destinations.
 - Improve local traffic at chokepoints and obstacle clearance for wide vehicles. Add waypoint editing and configurable hotkeys.
 - Expand the music and voice bank. Add a dedicated accessibility pass for color vision, text sizing, input remapping and localization.
 

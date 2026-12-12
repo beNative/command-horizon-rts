@@ -1,5 +1,13 @@
 # Change history
 
+## 0.8.0 · Operations
+
+- Added three linked campaign missions, persistent unlocks, timed reinforcements and staged research.
+- Added faction audio, vehicle and building details, two exclusive research steps per faction and reusable HQ abilities.
+- Added bridge collapse and rerouting, persistent craters and burning wreckage.
+- Added custom AI matches with up to eight commanders, alliances, opening funds, personalities and income victory.
+- Added the mirrored battlefield workshop with undo, validation, playtesting and three shareable JSON slots.
+
 ## 0.7.0 · 12 December 2026
 
 - Added a six-minute day, regional forecasts, moving mist, rain, snow, blowing sand, wet terrain highlights, vehicle lights and rotating searchlights.

@@ -23,6 +23,9 @@ var tracks=preload("tracks.gd").new()
 var nodes={}
 var deposits=[]
 var sites={}
+var decks={}
+var marks=0
+var fires=[]
 var sim
 var mat=ShaderMaterial.new()
 var sand
@@ -102,14 +105,20 @@ func setup(s,menu,assets):
 	sun.directional_shadow_max_distance=600
 	# Only geometry and baked soil shading are shared. Visibility and all
 	# animation state stay with the current skirmish.
-	if not assets.maps.has(s.theater):
+	var cache_key=JSON.stringify(region)+str(s.starts)
+	if not assets.maps.has(cache_key):
 		var land=Landscape.new()
 		var terrain=s.Navigation.new(s.maps[s.theater])
-		for p in s.HQ: terrain.occupy(p,s.db.hq.r,true)
+		for p in s.starts: terrain.occupy(p,s.db.hq.r,true)
 		var meshes=land.build(terrain,s.theater,region)
 		if assets.maps.size()>=2: assets.maps.erase(assets.maps.keys().front())
-		assets.maps[s.theater]={"meshes":meshes,"sites":land.sites,"fine":land.fine_meshes,"soil":ImageTexture.create_from_image(land.shade)}
-	var cached=assets.maps[s.theater]
+		assets.maps[cache_key]={"decks":land.decks,"meshes":meshes,"sites":land.sites,"fine":land.fine_meshes,"soil":ImageTexture.create_from_image(land.shade)}
+	var cached=assets.maps[cache_key]
+	for b in cached.decks:
+		var deck=instance(cached.decks[b])
+		deck.material_override=sand
+		deck.visible=b in sim.nav.bridges
+		decks[b]=deck
 	for i in cached.sites:
 		var lot=cached.sites[i]
 		var house=instance(lot[2] if sim.ruins.has(i) else lot[1])
@@ -246,6 +255,8 @@ func effect(ev):
 	var p=xyz(ev[1],0.7)
 	match ev[0]:
 		"death":
+			if sim.db[ev[3]].has("power"):
+				fires.append([p,clock+16.])
 			for i in 16:
 				var vel=Vector3(rng.randf_range(-3,3),rng.randf_range(0,5),rng.randf_range(-3,3))
 				burst(p,Color("ff782e") if i%2 else Color("484241"),rng.randf_range(1,2.4),rng.randf_range(0.55,1.56),vel,i%2)
@@ -283,10 +294,33 @@ func update(delta,alpha):
 	tracks.shader_material.set_shader_parameter("clock",clock)
 	timer+=delta
 	var emit=timer>0.15
-	if emit: timer=0
+	if emit:
+		timer=0
+		while fires and fires[0][1]<=clock: fires.pop_front()
+		for fire in fires:
+			var pos=fire[0]
+			if not sim.seen(0,Vector2(pos.x,pos.z)): continue
+			var heat=(fire[1]-clock)/16.
+			burst(pos,Color("3c3836"),1.85*heat,3.8,Vector3(.58,1.66,.25))
+			if heat>.35:
+				burst(pos+Vector3(rng.randf_range(-.5,.5),0,0),Color("ff7824"),1.48*heat,.65,Vector3.UP*2,true)
 	if fog_tick!=sim.sight_revision:
 		sight.update(sim.fog[0])
 		fog_tick=sim.sight_revision
+	for b in decks:
+		var deck=decks[b]
+		if b in sim.nav.bridges:
+			var wear=sim.bridge_hits.get(b,0)
+			deck.position.y=-.018*wear
+		elif deck.visible:
+			deck.position.y-=delta*3.1
+			deck.visible=deck.position.y> -3
+	while marks<sim.scars.size():
+		var mark=instance(models.model("crater",sim.faction(0)))
+		mark.position=xyz(sim.scars[marks])
+		mark.rotation.y=marks*1.7
+		mark.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		marks+=1
 	for i in sim.ruins:
 		var lot=sites[i]
 		var house=lot[0]
@@ -378,7 +412,12 @@ func update(delta,alpha):
 					state.tail.rotation.x=clock*41
 				_: part.rotation.y=clock*1.3
 		if emit:
-			if e.hp<e.maxhp*0.48 and not e.build:
+			if e.base and not e.build and e.hp<e.maxhp*.6:
+				var base=n.position+Vector3(rng.randf_range(-1,1),2.6,rng.randf_range(-1,1))
+				if e.hp<e.maxhp*.35:
+					burst(base,Color("ff8326"),1.25,.78,Vector3.UP*2,true)
+				burst(base,Color("413a39"),1.65,4.,Vector3(.62,1.55,.18))
+			elif e.hp<e.maxhp*0.48 and not e.build:
 				burst(n.position+Vector3.UP,Color("484241"),0.76,1.5,Vector3(rng.randf_range(0,1),2,0.2))
 			elif e.build or (e.p!=e.prev and e.r>0.5):
 				var wake=n.basis.z*0.76 if stride else Vector3.ZERO

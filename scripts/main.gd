@@ -10,6 +10,7 @@ var world
 var cam=View.new()
 var hud=Hud.new()
 var sound=Sound.new()
+var ops=preload("operations.gd").new()
 var state="menu"
 var previous="menu"
 var faction=0
@@ -108,6 +109,7 @@ func _ready():
 	configure_rendering()
 	window.size_changed.connect(update_layout)
 	update_layout()
+	ops.setup(test_mode)
 	lobby()
 	if test_mode:
 		var script="play" if "--smoke" in args else ("render" if "--benchmark" in args else "display")
@@ -223,6 +225,7 @@ func switch(s,scene):
 		remove_child(world)
 		world.queue_free()
 	sim=s
+	sound.set_faction(s.teams[0].f)
 	state=scene
 	world=World.new()
 	add_child(world)
@@ -252,15 +255,16 @@ func switch(s,scene):
 	hud.reset_map()
 	log_event(scene)
 
-func start():
+func start(settings={}):
+	var game=Sim.new(faction,(faction+rival_offset)%3,theater,difficulty,false,1729,settings)
 	cam.bookmarks.clear()
-	cam.goal=Vector2(23,83)
+	cam.goal=game.starts[0]+Vector2(1,-2)
 	cam.tilt_target=0
 	cam.heading=cam.DEFAULT_HEADING
 	cam.zoom=cam.DEFAULT_ZOOM
-	switch(Sim.new(faction,(faction+rival_offset)%3,theater,difficulty),"play")
+	switch(game,"play")
 	chosen=[1]
-	notify("Build a flux plant and barracks. Train haulers at HQ.")
+	notify(game.objective() if settings else "Build a flux plant and barracks. Train haulers at HQ.")
 
 func notify(message):
 	notes.push_front([message,display_time+5.5])
@@ -291,7 +295,7 @@ func pick(pos,side=-1):
 	var best={}
 	var distance=INF
 	for e in sim.entities.values():
-		if (side>=0 and e.side!=side) or not sim.visible(0,e): continue
+		if (side==0 and e.side!=0) or (side==1 and sim.allied(0,e.side)) or not sim.visible(0,e): continue
 		var p=world.display_point(e)
 		var h=sim.alt(e)*0.74 if not e.air else 3.8
 		if cam.is_position_behind(Vector3(p.x,h,p.y)): continue
@@ -388,7 +392,7 @@ func command(point,enemy={},append=false):
 		notify("Select mobile units or a production building")
 		return
 	var target=0
-	if not enemy.is_empty() and not selected().base:
+	if not enemy.is_empty() and not sim.allied(0,enemy.side) and not selected().base:
 		what="attack"
 		target=enemy.id
 	if enemy.is_empty() and selected().k=="rig":
@@ -444,8 +448,42 @@ func handle(key):
 		"follow":
 			if cam.following: cam.following=false
 			elif not obj.is_empty() and not obj.base: center(false,true)
-		"start": start()
-		"menu": lobby()
+		"ability":
+			if sim.activate(0): notify(sim.SKILLS[faction]+" activated")
+		"start": start(sim.options if state=="end" else {})
+		"operations","campaign","custom","editor":
+			state=key
+			if key=="editor" and not ops.draft: ops.reset(theater)
+		"op-back": state="menu"
+		"players": ops.count=2 if ops.count==8 else ops.count+2
+		"alliance": ops.allies=not ops.allies
+		"cash": ops.money=(ops.money+1)%4
+		"style": ops.style=(ops.style+1)%4
+		"income": ops.income=not ops.income
+		"launch": start(ops.settings())
+		"slot": ops.slot=ops.slot%3+1
+		"save-map": ops.save_map()
+		"load-map": ops.load_map()
+		"folder": OS.shell_open(ProjectSettings.globalize_path("user://"))
+		"undo":
+			if ops.undo:
+				ops.draft=ops.undo.pop_back()
+				ops.rebuild()
+		"bend":
+			ops.draft.bend={0:6,6:-6,-6:0}[ops.draft.bend] if ops.draft.bend in [0,6,-6] else 0
+			ops.rebuild()
+		"weather": ops.draft.weather=(ops.draft.weather+1)%ops.WEATHER.size()
+		"biome": ops.draft.map=(ops.draft.map+1)%sim.maps.size()
+		"paint": ops.paint(hud.board_point(mouse))
+		"test-map":
+			ops.message=ops.validate()
+			if not ops.message:
+				theater=ops.draft.map
+				start({"region":ops.region(sim.maps),"starts":ops.starts()})
+		"menu":
+			var workshop=sim.options.has("region")
+			lobby()
+			if workshop: state="editor"
 		"exit": shutdown()
 		"faction":
 			faction=(faction+rival_offset)%3
@@ -503,6 +541,13 @@ func handle(key):
 				rival_offset=posmod(restored.teams[1].f-faction,3)
 				difficulty=restored.difficulty
 				theater=restored.theater
+				if restored.options.has("region"):
+					var data=restored.options.region
+					ops.reset(theater)
+					for field in ["bridges","lane","ore","hills","sites","trees","bend"]: ops.draft[field]=data[field]
+					ops.draft.home=[int(restored.starts[0].x),int(restored.starts[0].y)]
+					ops.draft.weather=ops.WEATHER.find(data.forecast)
+					ops.rebuild()
 				switch(restored,"play")
 				notify("Skirmish restored")
 			else: notify("No compatible save found")
@@ -530,7 +575,13 @@ func handle(key):
 			relocation=obj.id
 			blueprint="supply"
 		_:
-			if key.begins_with("refund-") and obj.get("base",false):
+			if key.begins_with("mission-"):
+				var index=int(key.get_slice("-",1))
+				if index<=ops.unlocked:
+					theater=Sim.MISSIONS[index][1]
+					start({"mission":index})
+			elif key.begins_with("brush-"): ops.brush=int(key.get_slice("-",1))
+			elif key.begins_with("refund-") and obj.get("base",false):
 				sim.cancel(obj,int(key.trim_prefix("refund-")))
 			elif key.begins_with("map-") and state=="atlas":
 				theater=int(key.trim_prefix("map-"))
@@ -573,7 +624,8 @@ func keyboard(e):
 	if k==KEY_ESCAPE:
 		match state:
 			"settings","help": handle("back")
-			"atlas": state="menu"
+			"atlas","operations": state="menu"
+			"campaign","editor","custom": state="operations"
 			"pause": handle("resume")
 			"play":
 				if mode or blueprint: clear_mode()
@@ -788,6 +840,10 @@ func _input(e):
 
 func events():
 	for ev in sim.events:
+		if ev[0]=="reinforce": notify("Scouting party arrived" if not ev[3] else "Hostile reinforcements incoming")
+		if ev[0]=="collapse":
+			hud.reset_map()
+			notify("Bridge lost • routes recalculated")
 		if ev[2]==0:
 			match ev[0]:
 				"ready","upgrade":
@@ -818,6 +874,7 @@ func events():
 		cam.target_lift=0.0
 	if relocation and not sim.entities.has(relocation): clear_mode()
 	if sim.winner>=0:
+		if sim.winner==0: ops.complete(sim.mission)
 		state="end"
 		cancel_drag()
 		log_event("end")

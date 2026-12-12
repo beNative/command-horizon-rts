@@ -1,6 +1,27 @@
-# COMMAND HORIZON · 0.7.0
+# COMMAND HORIZON · 0.8.0
 
 A single-player, 3D base-building RTS for Windows and Linux. Win by destroying the opposing command HQ. You lose when yours falls.
+
+## Operations
+
+Choose **Campaign / Skirmish / Editor** on the main menu. The regular Deploy button still starts a duel. Pick your faction, opposition difficulty and biome before opening Operations.
+
+- **Campaign** follows a relief convoy from Alder Valley across Frostline Pass to Breakwater. Deliver 3,000 credits, hold HQ for three minutes, then reopen the port. Completing missions unlocks the next briefing. Progress lives in `user://campaign.cfg`. Tech availability expands by mission. Each mission starts a fresh base.
+- **Custom skirmish** supports 2, 4, 6 or 8 commanders including one human. Larger matches use the selected biome with a symmetrical Frontier layout. Choose free-for-all or two alliances with shared vision. Mint marks allies. Keep your own HQ alive. The income option also awards victory when any surviving commander earns 10,000 credits for their team. Starting funds and ability payouts do not count. Rush sends smaller groups sooner, Patient gathers larger groups and Mixed assigns both styles. Larger matches cap each army at 360 divided by the player count.
+- **Map workshop** edits mirrored two-player maps. Choose a tool and click the board. Road moves the twin north-south roads. Bridge places a crossing at the clicked latitude. River bend cycles the channel. Erase near midstream removes a bridge. HQ sets both starts. Choose a biome and regional or fixed weather. Test battlefield checks access to HQs and ore. Return to the workshop from the pause menu. Save explicitly to keep edits.
+- **Sharing** uses three local slots. Click Open map folder and share the selected `workshop-1.json`, `workshop-2.json` or `workshop-3.json`. To import, copy the file to an unused slot name in that folder, choose the corresponding slot and click Load. Saving replaces the selected slot.
+
+## Faction abilities
+
+Select your HQ, open Orders and click its ability. Each has a 120-second cooldown. Research the first exclusive upgrade in the Field lab and its successor in the Tech nexus.
+
+| Command | HQ ability | Exclusive research |
+| --- | --- | --- |
+| Aegis | Grid pulse grants 25 power for 30 seconds | Solar cells add 10 power per plant. Relay net extends radar range by 25%. |
+| Iron | Maintenance restores 180 HP to completed buildings | Foundry reduces vehicle build times by 15%. Salvage refunds 75% of completed building costs. |
+| Dust | Trade convoy grants 400 credits | Recovery adds 35 ore capacity. Prefab cuts new building times by 20%. |
+
+Damaged structures smoke and burn. Debris cools after collapse. Area impacts leave up to 160 persistent craters. Bridges collapse after four area impacts, forcing ground units to reroute. The final crossing stays open. Bridge damage and craters persist in the match save.
 
 Left-click to select and right-click to give orders. Left-click empty ground to deselect. Hold the right button and drag for rapid scrolling. **Settings → Mouse** cycles through **Right-click** (default), **Classic** (left-click orders) and **Alternate** (right-click orders with WASD camera controls).
 

@@ -54,6 +54,11 @@ func update(seconds:float,detail:int):
 	var interval=fmod(seconds,90.)
 	weather=FORECAST[region.theme][floori(seconds/90.)%2]
 	strength=smoothstep(18,34,interval)*(1.-smoothstep(62,83,interval))
+	var forecast=region.get("forecast","Regional")
+	if forecast=="Clear": strength=0.
+	elif forecast!="Regional":
+		weather=forecast
+		strength=.8+.2*sin(seconds*.09)
 	wet=strength if weather=="Rain" else 0.
 	var minutes=floori(hour*60)
 	caption="%02d:%02d   %s"%[minutes/60,minutes%60,weather if strength>.05 else "Clear"]

@@ -371,6 +371,7 @@ func run(g):
 	await speed_checks(g)
 	await scenery_checks(g)
 	await industry_checks(g)
+	await operation_checks(g)
 	print("PLAY FAILURES ",failures)
 	g.set_process(false)
 	await g.sound.drain()
@@ -617,3 +618,57 @@ func industry_checks(g):
 		g.hud.queue_redraw()
 		check(g.world.climate.weather==shot[1] and g.world.climate.strength>.9,"regional "+shot[1])
 		await snap(shot[1])
+
+func operation_checks(g):
+	g.lobby()
+	g.hud.queue_redraw()
+	await snap("newmenu")
+	for page in ["operations","campaign","mission-0"]:
+		click(action_center(page))
+		g.hud.queue_redraw()
+		await snap(page)
+	check(g.state=="play" and g.sim.mission==0 and g.sim.requirement("lab",0)=="Campaign locked","mission briefing deploys restricted tech")
+	g.sim.teams[0].earned=3000
+	g.sim.step()
+	g.events()
+	check(g.state=="end" and g.ops.unlocked==1,"campaign victory unlocks next mission")
+	g.lobby()
+	g.handle("custom")
+	g.hud.queue_redraw()
+	await snap("setup")
+	for action in ["players","players","players","alliance","style","cash","launch"]:
+		click(action_center(action))
+		g.hud.queue_redraw()
+		await snap("setup-"+action)
+	var arena=g.sim
+	check(arena.teams.size()==8 and arena.bots.size()==7 and arena.teams[0].cash==5000,"eight commander skirmish")
+	if arena.teams.size()==8:
+		check(arena.seen(0,arena.starts[2]) and not arena.combat.valid(arena,arena.entities[4],arena.entities[15]),"allied vision and targeting")
+		for i in 200: arena.step()
+		var path="user://test-arena.ch"
+		g.Storage.save_match(arena,g.cam,path)
+		var loaded=g.Storage.restore(g.cam,path)
+		for i in 35:
+			arena.step()
+			loaded.step()
+		check(loaded.entities==arena.entities and loaded.teams==arena.teams,"eight commander save continuation")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	g.lobby()
+	g.handle("editor")
+	g.hud.queue_redraw()
+	await snap("editor")
+	check(on_canvas(),"workshop fits viewport")
+	click(action_center("paint")+Vector2(-106,0))
+	check(g.ops.draft.hills.size()==1,"paint mirrored hill")
+	g.handle("save-map")
+	g.handle("undo")
+	g.handle("load-map")
+	check(g.ops.draft.hills.size()==1,"JSON map round trip")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.ops.filename()))
+	g.handle("test-map")
+	check(g.state=="play" and g.sim.options.has("region"),"test workshop map")
+	var s=g.sim
+	var b=s.nav.bridges[0]
+	for i in 4: s.event("impact",Vector2(56,b),0,3.)
+	g.world.update(1.,0.)
+	check(not s.nav.passable(Vector2(56,b)) and not g.world.decks[b].visible,"collapsed deck closes navigation")

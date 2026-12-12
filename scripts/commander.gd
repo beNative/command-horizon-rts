@@ -12,17 +12,21 @@ func _init(team,difficulty):
 func think(s):
 	var buildings={}
 	var units=[]
-	var home=s.HQ[side]
+	var home=s.starts[side]
 	var threat={}
 	var idle=[]
 	var count={}
 	var wing=0
 	var armor=0
-	var target=s.HQ[1-side]
+	var rival=s.enemy_base(side)
+	if rival<0: return
+	var target=s.starts[rival]
+	var personality=s.options.get("style",0)
+	if personality==3: personality=1+side%2
 	var danger=0
 	for e in s.entities.values():
 		if e.side!=side:
-			if not s.visible(side,e): continue
+			if s.allied(side,e.side) or not s.visible(side,e): continue
 			if e.air: wing+=1
 			if e.k=="tank": armor+=1
 			if e.p.distance_to(home)<26:
@@ -40,7 +44,7 @@ func think(s):
 	state.heavy=maxi(armor,state.heavy-1)
 	state.pressure=danger
 	var t=s.teams[side]
-	var plan={"rally_size":[6,8,10][level],"objective":target}
+	var plan={"rally_size":[6,8,10][level]+[0,-3,4][personality],"objective":target}
 	if provider.is_valid():
 		var suggestion=provider.call(state.duplicate(),t.cash,units.size())
 		if suggestion is Dictionary:
@@ -56,7 +60,7 @@ func think(s):
 				s.order([id],"move",home.lerp(target,0.64))
 				state.scouted=true
 				break
-	elif (idle.size()>=plan.rally_size or (idle.size()>=3 and s.tick-state.last>1100) or (idle.size()>0 and t.cash<90 and count.get("rig",0)==0)) and s.tick-state.last>[1030,655,430][level]:
+	elif (idle.size()>=plan.rally_size or (idle.size()>=3 and s.tick-state.last>1100) or (idle.size()>0 and t.cash<90 and count.get("rig",0)==0)) and s.tick-state.last>[1030,655,430][level]*[1.,.55,1.35][personality]:
 		s.order(idle.slice(0,8) if level==0 else idle,"advance",plan.objective)
 		state.last=s.tick
 		state.wave+=1
@@ -101,7 +105,7 @@ func infrastructure(s,b,count,home):
 		var angle=s.rng.randf_range(-PI,PI)
 		if k=="turret": angle=-0.78+s.rng.randf_range(-0.45,0.45)
 		var radius=s.rng.randf_range(6,15) if k!="supply" else 6
-		var point=(anchor+Vector2.from_angle(angle)*radius*(1-side*2)).round()
+		var point=(anchor+Vector2.from_angle(angle)*radius*(1-2*(side%2))).round()
 		if not s.build(k,side,point).is_empty():
 			if k=="supply": state.expand=true
 			return 0
@@ -121,6 +125,7 @@ func production(s,b,count,reserve):
 			"lab","core":
 				if team.cash>500 or s.tick>950:
 					for tech in s.db[k].make:
+						if s.db[tech].get("only",team.f)!=team.f: continue
 						var prerequisite=s.db[tech].get("requires_tech","")
 						if not team.tech.has(tech) and (not prerequisite or team.tech.has(prerequisite)):
 							u=tech

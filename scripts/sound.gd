@@ -6,6 +6,7 @@ var voices=[]
 var engine
 var last={}
 var muted=false
+var faction=0
 
 func _ready():
 	for i in 18:
@@ -17,7 +18,14 @@ func _ready():
 	loop(2,"effects/engine",0.0)
 	engine=voices[2]
 
+func set_faction(index):
+	if faction==index: return
+	faction=index
+	loop(0,["music/horizon","music/iron","music/dust"][index],.76)
+
 func stream(key):
+	if faction and key.begins_with("voices/"):
+		key="voices/"+["","iron_","dust_"][faction]+key.get_file()
 	if not bank.has(key):
 		var path="user://audio/"+key+".wav"
 		bank[key]=AudioStreamWAV.load_from_file(path) if FileAccess.file_exists(path) else load("res://audio/"+key+".wav")
