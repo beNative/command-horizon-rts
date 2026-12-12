@@ -1,0 +1,121 @@
+# COMMAND HORIZON · 0.5.0
+
+A single-player, 3D base-building RTS for Windows and Linux. Win by destroying the opposing command HQ. You lose when yours falls.
+
+Classic controls use left-click to select and give orders. Right-click cancels or deselects. Hold the right button and drag for rapid scrolling. Switch to **Settings → Mouse → Alternate** for right-click orders and WASD camera controls.
+
+## Launch
+
+From a source checkout, open project.godot in Godot 4.7.2 or run the export script under Development to create standalone builds.
+
+- **Linux x86-64** — run `./build/linux/CommandHorizon.x86_64` from the project directory. Keep the launcher and its sibling `CommandHorizon.bin` together.
+- **Windows x86-64** — launch `build/windows/CommandHorizon.exe`. This is an unsigned development build.
+- **Source** — import `project.godot` in Godot 4.7.2 and press F5. The regular GDScript editor is sufficient. With a Godot executable on PATH, run `godot --headless --import` once and then `godot --path .`. On Linux with the Godot Flatpak, open the editor with `flatpak run org.godotengine.Godot --editor --path "$PWD"`.
+
+The Compatibility renderer uses the full window at native resolution. Press **F11** for fullscreen. The main menu shows the graphics device under the camera controls. Press **F3** during play to check it again. A CPU fallback warning means the game could not get hardware acceleration. Software rendering can be extremely slow at high resolutions.
+
+In **Settings**, click **MSAA** to cycle between 2×, 4× (default) and 8× edge smoothing. VSync starts off, with a 240 FPS ceiling to limit GPU load. Turn it on if you see tearing. With several monitors, synchronization can follow a slower display. Click **Done** to save graphics options.
+
+On Linux, a driver update can temporarily leave the running NVIDIA kernel module and OpenGL libraries at different versions. The launcher checks for this condition on Debian-style x86-64 systems. When a matching Flatpak NVIDIA runtime is already installed, the launcher uses its libraries for this game process only. It makes no system changes. After the system loads the matching updated driver, the launcher automatically returns to the system libraries. To explicitly use the system libraries, set `CH_SYSTEM_GL=1` for the launch.
+
+## Interface size and high-DPI displays
+
+Open **Settings → Interface scale** in the menu or during a paused match. Choose 50%, 60%, 75%, 85%, 100%, 110%, 125%, 135% or 150%. The default is 100%. For a compact 4K layout, try **75%**. The baseline uses the current display's DPI and the available window space, with automatic enlargement capped at 1.5×. The chosen percentage multiplies that baseline. At 4K on a high-DPI display, 75% gives a minimap about 232 pixels wide.
+
+Press **Ctrl + plus** or **Ctrl + minus** to change the interface size from any screen. Press **Ctrl + Home** or click the percentage to reset to 100%. Changes apply immediately and persist across launches. The scale adjusts menus, text, controls, health bars, formation arrows and waypoint labels independently of the 3D view. At smaller sizes the entire command dock shrinks and the space on either side becomes playable. Larger scales reflow the command grid to keep labels readable.
+
+
+## First skirmish
+
+1. Leave Aegis, Saffron Divide and Easy selected. Click **Deploy**. The bottom-left map marks your HQ in the southwest and your rival in the northeast. Green dots are ore.
+2. Place a flux plant and barracks on clear ground near HQ. Press **H**, then **Z** twice to queue two extra haulers. They automatically collect ore. The economy display totals deliveries in the last 60 seconds.
+3. Press **B** and build a motor works after the plant comes online. Select the barracks or motor works to queue units. Left-click a staging point with the building selected. Orders can hold six items. Undo refunds the last item.
+4. Place a supply hub near ore. It includes a hauler. Select a hauler and left-click another seam to reassign it. Build a field lab for upgrades and Tremor production. Watch power demand. A shortfall disables watchtowers, reduces radar range and slows production and research to 25%.
+5. Cover the approach with a watchtower. Combine Rangers with Bastions, add Lancers against armor and Kites against aircraft. Keep a scout ahead of your Tremors to see distant targets. Press **Tab**, then **F** and left-click the red HQ square on the minimap to advance and engage.
+
+## Formations and queued orders
+
+Select mobile units and choose **Box**, **Line**, **Column** or **Wedge** in the Orders panel. Press **L** to cycle. Press **M** and move the pointer to preview the landing positions, then click to confirm. A left-click on open ground sends the group directly. Formation choices apply to subsequent movement orders.
+
+Hold **Shift** and left-click more destinations to queue turns. **Shift** also appends a Move or Attack-move while targeting with **M** or **F**. A normal order replaces the queue. Press **X** to stop. The selected lead unit shows its current route in mint and future destinations in gold. Numbered segments connect waypoints. The exact path is calculated when a leg begins.
+
+Mixed groups travel at the pace of the slowest unit. Units take individual paths around obstacles and reform at their destinations. They can separate at narrow crossings. New obstructions and unseen buildings can change the final positions.
+
+## Camera
+
+Perspective is on by default. Press **V** to switch to the classic orthographic camera. Press **Space** twice to frame the selection. **C** follows a selected unit or group. Pan, click the minimap or press **C** again to stop following. Zoom stays centered on the selection while following.
+
+Save a view with **Ctrl + F6**, **Ctrl + F7** or **Ctrl + F8**. Press the corresponding function key to recall position, zoom, lens, rotation and tilt. These bookmarks belong to the current match and are included in its save.
+
+Use **Zoom**, **Rotate** and **Tilt** at the top right of the menu to inspect the base. Drag with the middle button to orbit it. The preview stops moving automatically when you take control.
+
+After deploying, those buttons sit above the minimap. The wheel zooms toward the ground under your pointer, from **0.42×** to **6.4×**. The + and − keys zoom around the center. Drag with the middle button to pan. Hold Shift or Alt before pressing the middle button to orbit horizontally and tilt vertically. Press **R** or click **Reset** to restore the starting zoom, heading and tilt at your current position.
+
+The camera keeps its center inside the battlefield. Zooming out raises the lowest available viewing angle so you can still see the ground. Keyboard panning accelerates and brakes smoothly. Hold Shift for fast travel. Edge scrolling ramps up over the outer 24 logical pixels. Settings lets you adjust pan speed, pan response and zoom sensitivity separately and turn edge scrolling off. Touchpads can send scroll or pinch gestures when supported by the operating system.
+
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| Click, drag, Shift, double-click | Select one, box-select, modify selection, select matching units on screen |
+| Left-click | Move, attack a visible opponent, assign ore or set rally |
+| Right-click / right drag | Cancel targeting, deselect or scroll rapidly |
+| Q, W, E | Select combat units, aircraft or matching types on screen. Tap twice for the whole map |
+| L, Shift + left-click | Cycle formations, queue another destination |
+| F, M, G, T then left-click | Attack-move, move, guard a position, patrol from current position |
+| X, Tab, B, Z | Stop, select army, build, queue first production card |
+| Ctrl + 0–9, then 0–9 | Store, recall, repeat to center |
+| Alt + WASD, arrows, screen edges | Pan. Hold Shift for faster travel |
+| Middle drag | Grab the map |
+| Shift or Alt + middle drag | Rotate and tilt |
+| Wheel, + or − | Zoom at pointer or screen center |
+| Alt + Q / E, Shift + wheel | Rotate around the center |
+| Page Up / Page Down, Ctrl + wheel | Raise or lower the view |
+| V, C, double Space | Switch lens, follow, fit selection |
+| Ctrl + F6–F8, F6–F8 | Store or recall a camera view |
+| R | Reset zoom, heading and tilt |
+| Ctrl + plus / minus, Ctrl + Home | Adjust the interface scale or restore 100% |
+| Minimap click or drag | Move camera. Right-click orders a move |
+| H, Space | Select and center HQ, center current selection |
+| Shift + place | Repeat construction while funds allow |
+| F1, F3, F11 | Field manual, performance overlay, fullscreen |
+| Esc, P | Cancel targeting or pause. Esc also returns from menus |
+| F5, F9 | Save or load the single local slot during play |
+
+Saving replaces the previous slot. Returning to the menu or quitting does not autosave. Settings and saves live in Godot's `user://` directory, typically `%APPDATA%/Godot/app_userdata/Command Horizon` on Windows or `~/.local/share/godot/app_userdata/Command Horizon` on Linux. Sandboxed installations may redirect those paths.
+
+## Factions and maps
+
+- **Aegis Directorate** pays a premium for longer sight, efficient power and strong aircraft. The Wisp detects hidden units.
+- **Iron Dominion** produces units quickly and has high durability and stronger siege. Its columns move slowly.
+- **Dust Syndicate** fields fast, inexpensive forces with fragile hulls. Striders conceal themselves after they stop firing, unless detected at close range or by radar or Wisps. Relocate a completed supply hub for free to a legal visible site. The initial hauler stays on its current route until reassigned.
+
+Click **Battlefield** in the main menu. Pick one of eight skirmish maps to preview its starting base, then click **Deploy**. Use **Esc** to leave the picker without changing your selection. All eight use the same HQ victory condition. Aircraft can cross the river directly. Explored ground persists when your units move away. Enemy units disappear outside sight.
+
+![Battlefield selector](docs/atlas.png)
+
+| Battlefield | Crossings | Landscape and route choices |
+| --- | ---: | --- |
+| Saffron Divide | 3 | Sandstone mesas, palms and a central truss bridge between ore fields. |
+| Red Narrows | 2 | Rust-colored cliffs and two widely separated crossings. |
+| Frostline Pass | 3 | Snow-covered firs, mountain cabins and steel arches across an alpine river. |
+| Alder Valley | 4 | Cultivated fields, farmyards and parallel routes on both flanks. |
+| Emberwood | 2 | Autumn woods, timber yards and a winding river between two timber bridges. |
+| Pelican Reach | 5 | Low tropical hills, palm groves and several short routes between banks. |
+| Cinder Rift | 2 | Basalt columns and pumping stations flank a wide, unbridged central region. |
+| Breakwater | 5 | Container cranes, concrete yards and three closely spaced central crossings. |
+
+## Development
+
+Edit `resources/catalog.json`, `resources/balance.json` and `maps/basins.json` to tune stats and layouts. See [architecture](ARCHITECTURE.md), [audio overrides](audio/README.md), [test report](TEST_REPORT.md), [development log](DEVELOPMENT_LOG.md), [change history](CHANGELOG.md) and [roadmap](ROADMAP.md). The runtime is offline.
+
+With matching Godot templates installed, run these scripts from the project root. Export stages the executables in a temporary build directory and replaces the previous files after both exports succeed. Restart the game after updating to load the new embedded resources.
+
+```sh
+tools/export.sh
+tools/verify.sh
+tools/package.sh
+```
+
+Godot license and component notices are in [docs/LICENSE.txt](docs/LICENSE.txt) and [docs/COPYRIGHT.txt](docs/COPYRIGHT.txt). Ubuntu fonts are covered by [their included license](assets/UBUNTU-LICENSE.txt). Models, battlefield layouts, interface, score and synthesized cues were created for this project. The radio lines were rendered with eSpeak NG.

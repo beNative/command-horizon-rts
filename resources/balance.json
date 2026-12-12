@@ -1,0 +1,15 @@
+{
+ "starting_credits":3000,"cargo":140,"max_units":125,
+ "factions":[
+ {"name":"Aegis Directorate","color":"269aff","hull":"dadfe0","damage":1.065,"price":1.05,"speed":1,"health":1,"power":0.72,"time":1,"sight":1.18,"trait":"Extended vision, efficient power and elite aircraft. Exclusive Wisp drone."},
+ {"name":"Iron Dominion","color":"ff4236","hull":"746f70","damage":1,"price":1,"speed":0.84,"health":1.26,"power":1,"time":0.86,"sight":1,"trait":"Reinforced hulls, faster production and heavy siege damage. Slow columns."},
+ {"name":"Dust Syndicate","color":"ff941f","hull":"cca061","damage":1,"price":0.84,"speed":1.2,"health":0.8,"power":1,"time":0.9,"sight":1,"trait":"Swift, cheap raiders. Hidden scouts, mobile hubs and larger ore loads."}],
+ "multipliers":{
+ "pulse":{"foot":1.5,"heavy":0.24,"base":0.38},
+ "pierce":{"foot":0.34,"heavy":1.65,"base":0.7},
+ "shell":{"foot":0.42,"light":1.16,"base":1.25},
+ "sky":{"foot":0.28,"heavy":0.12,"light":0.31,"base":0.13,"air":1.8},
+ "arc":{"base":1.6,"heavy":0.7},
+ "bolt":{"air":1.2}
+ }
+}

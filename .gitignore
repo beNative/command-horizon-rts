@@ -5,3 +5,4 @@ build/
 docs/*.png
 docs/*.log
 docs/*.jsonl
+!docs/atlas.png
