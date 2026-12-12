@@ -41,6 +41,8 @@ var relocation=0
 var selection_menu="build"
 var notes=[]
 var markers=[]
+const GAME_SPEEDS=[0.5,0.75,1.0,1.25,1.5,1.75,2.0]
+var game_speed=1.0
 var elapsed=0.0
 var debug=false
 var low=false
@@ -92,6 +94,7 @@ func _ready():
 		if DisplayServer.get_name()=="X11":
 			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS,true)
 		classic=true
+		game_speed=1.0
 		ui_percent=100
 		vsync=false
 		samples=4
@@ -152,11 +155,22 @@ func resize_ui(delta:int):
 		cfg.set_value("display","scale",value)
 		cfg.save("user://options.cfg")
 
+func change_speed(step:int):
+	var index=GAME_SPEEDS.find(game_speed)
+	game_speed=1.0 if step==0 else GAME_SPEEDS[clampi(index+step,0,GAME_SPEEDS.size()-1)]
+	hud.queue_redraw()
+	if not test_mode:
+		var cfg=ConfigFile.new()
+		cfg.load("user://options.cfg")
+		cfg.set_value("game","speed",game_speed)
+		cfg.save("user://options.cfg")
+
 func load_options(save=false):
 	var cfg=ConfigFile.new()
 	if save:
 		if test_mode: return
 		cfg.set_value("display","scale",ui_percent)
+		cfg.set_value("game","speed",game_speed)
 		cfg.set_value("input","classic",classic)
 		cfg.set_value("graphics","msaa",samples)
 		cfg.set_value("graphics","vsync",vsync)
@@ -165,6 +179,8 @@ func load_options(save=false):
 		cfg.set_value("audio","levels",sound.levels)
 		cfg.save("user://options.cfg")
 	elif cfg.load("user://options.cfg")==OK:
+		var saved_speed=cfg.get_value("game","speed",1.0)
+		if saved_speed in GAME_SPEEDS: game_speed=float(saved_speed)
 		var percent=cfg.get_value("display","scale",100)
 		if percent in UI_SCALES: ui_percent=int(percent)
 		classic=cfg.get_value("input","classic",true)
@@ -404,6 +420,9 @@ func handle(key):
 		formation=key
 		return
 	match key:
+		"slower": change_speed(-1)
+		"faster": change_speed(1)
+		"normal_speed": change_speed(0)
 		"smaller": resize_ui(-1)
 		"larger": resize_ui(1)
 		"scale_reset": resize_ui(0)
@@ -802,14 +821,17 @@ func _process(dt):
 		if cam.following and not cam.grabbed: center(false,true)
 		if scrolling: rapid_scroll(dt)
 		else: cam.update(dt,not test_mode and drag==null and not map_drag and rapid_origin==null,not hud.over_map_panel(mouse) and hud.action_at(mouse)=="",classic)
-		elapsed+=dt
-		while elapsed>=0.1 and state=="play":
+		# Only match time accelerates. Camera, clicks and HUD stay on wall time.
+		var match_dt=dt*game_speed
+		elapsed+=match_dt
+		var tick_length=1.0/Sim.RATE
+		while elapsed+1e-10>=tick_length and state=="play":
 			var t=Time.get_ticks_usec()
 			sim.step()
 			tick_ms=(Time.get_ticks_usec()-t)/1000.0
 			events()
-			elapsed-=0.1
-		world.update(dt,elapsed*10)
+			elapsed=maxf(0,elapsed-tick_length)
+		world.update(match_dt,elapsed*Sim.RATE)
 		var p=cam.ground(mouse).round()
 		if blueprint and hud.playfield(mouse):
 			world.place(blueprint,p,sim.site(blueprint,0,p,relocation)=="")

@@ -94,6 +94,9 @@ func run(g):
 	click(action_center("settings"))
 	await snap("scale")
 	check(g.state=="settings" and on_canvas(),"large settings fit the display")
+	click(action_center("slower"))
+	check(g.game_speed==0.75,"menu game speed")
+	click(action_center("normal_speed"))
 	click(action_center("scheme"))
 	check(not g.classic,"alternate mouse setting")
 	click(action_center("scheme"))
@@ -353,6 +356,7 @@ func run(g):
 	await snap("defeat")
 	check(g.state=="end" and g.sim.winner==1,"defeat screen")
 	await mouse_checks(g)
+	await speed_checks(g)
 	print("PLAY FAILURES ",failures)
 	g.set_process(false)
 	await g.sound.drain()
@@ -472,3 +476,26 @@ func mouse_checks(g):
 	check(hq.work==3 and hq.queue.size()==1 and s.teams[0].cash>cash,"remove queued item without resetting production")
 	click(action_center("refund-0"))
 	check(hq.work==0 and hq.queue.is_empty(),"cancel active production")
+
+func speed_checks(g):
+	var reference=null
+	for speed in g.GAME_SPEEDS:
+		g.start()
+		g.set_process(false)
+		g.game_speed=speed
+		var before=g.display_time
+		for i in 60: g._process(0.05/speed)
+		if reference==null: reference=g.sim.entities.duplicate(true)
+		check(g.sim.tick==30 and g.sim.entities==reference and is_equal_approx(g.display_time-before,3.0/speed),"fixed simulation and independent UI clock at "+str(speed)+"x")
+	g.hud.queue_redraw()
+	await snap("tempo")
+	click(action_center("slower"))
+	check(g.game_speed==1.75,"live speed button")
+	key(KEY_ESCAPE)
+	g._process(1.0)
+	check(g.sim.tick==30,"pause freezes accelerated match")
+	g.change_speed(1)
+	g.change_speed(1)
+	check(g.game_speed==2.0,"maximum speed")
+	g.change_speed(0)
+	check(g.game_speed==1.0,"normal speed reset")

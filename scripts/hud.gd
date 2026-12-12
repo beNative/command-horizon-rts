@@ -297,12 +297,17 @@ func modal():
 			button("start",575,595,450,64,"Play again","",true)
 			button("menu",575,668,450,53,"Return to menu")
 		"settings":
-			var y=254 if compact else 230
-			var step=37 if compact else 44
+			var y=250 if compact else 230
+			var step=34 if compact else 40
 			label(575,y+24,"Interface scale",19,GOLD)
 			button("smaller",787,y,43,33,"−","Ctrl + minus",false,game.ui_percent>game.UI_SCALES.front())
 			button("scale_reset",836,y,110,33,"%d%%"%game.ui_percent,"Reset to 100%   •   Ctrl + Home")
 			button("larger",952,y,74,33,"+","Ctrl + plus",false,game.ui_percent<game.UI_SCALES.back())
+			y+=step
+			label(575,y+24,"Game speed",19,GOLD)
+			button("slower",787,y,43,33,"−","Slow down",false,game.game_speed>game.GAME_SPEEDS.front())
+			button("normal_speed",836,y,110,33,str(game.game_speed)+"×","Reset to normal speed")
+			button("faster",952,y,74,33,"+","Speed up",false,game.game_speed<game.GAME_SPEEDS.back())
 			for i in 7:
 				y+=step
 				label(575,y+24,["Music","Effects","Interface sounds","Voices","Pan speed","Zoom sensitivity","Pan response"][i],19)
@@ -359,7 +364,11 @@ func topbar():
 		label(1004,37,"◆",18,GOLD)
 		label(1031,38,"Destroy the hostile HQ",19)
 	region(Vector2(vw-1600,0))
-	label(1309,38,duration(),22,PAPER,MONO)
+	mid(1291,23,105,duration(),21,PAPER,MONO)
+	button("slower",1291,29,25,25,"−","Slow down",false,game.game_speed>game.GAME_SPEEDS.front())
+	button("faster",1371,29,25,25,"+","Speed up",false,game.game_speed<game.GAME_SPEEDS.back())
+	mid(1316,47,55,str(game.game_speed)+"×",16,GOLD if game.game_speed!=1 else MINT,MONO)
+	hit(Rect2(1316,29,55,25),"normal_speed")
 	button("help",1404,11,52,39,"?","Field manual   F1")
 	button("pause",1468,11,110,39,"Pause","Pause   Esc")
 

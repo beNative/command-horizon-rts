@@ -4,6 +4,10 @@ A single-player, 3D base-building RTS for Windows and Linux. Win by destroying t
 
 Classic controls use left-click to select and give orders. Right-click cancels or deselects. Right-click the minimap to look elsewhere while keeping the current orders. Hold the right button and drag for rapid scrolling. Switch to **Settings → Mouse → Alternate** for right-click orders and WASD camera controls.
 
+## Game speed
+
+Choose **Settings → Game speed** from the main menu or pause menu. During play, click **−** or **+** below the clock to change speed from 0.5× to 2× in 0.25× steps. Click the multiplier to return to 1×. The game remembers your choice. The clock tracks match time while camera movement and mouse input keep their usual speed.
+
 ## Launch
 
 From a source checkout, open project.godot in Godot 4.7.2 or run the export script under Development to create standalone builds.

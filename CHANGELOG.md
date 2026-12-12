@@ -2,6 +2,7 @@
 
 ## 0.5.0 · 12 December 2026
 
+- Added seven game speeds from 0.5× to 2× in Settings and under the match clock. The selected speed persists across launches.
 - Added classic left-click orders, right-drag scrolling, selection shortcuts and an alternate mouse scheme.
 - Added six skirmish levels and a battlefield selector with route, HQ and resource previews. The original two levels keep their save indices.
 - Added curved river courses, new road layouts and occupied settlement footprints. The minimap follows each landscape's colors and routes.
