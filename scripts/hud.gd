@@ -456,6 +456,12 @@ func draw_map():
 	for seam in s.nav.seams:
 		if seam.ore: draw_circle(map_point(seam.p),3,MINT)
 	for e in s.entities.values():
+		if e.has("facility"):
+			var at=map_point(e.p)
+			var color=GOLD if e.side<0 or not s.visible(0,e) else (MINT if s.allied(0,e.side) else RED)
+			draw_circle(at,7,INK)
+			mid(at.x-7,at.y+4,14,s.Facilities.ICONS[s.Facilities.TYPES.find(e.k)],13,color,MONO)
+			continue
 		if not s.visible(0,e): continue
 		var p=map_point(e.p)
 		var w=7 if e.base else 4
@@ -516,13 +522,16 @@ func deck():
 			var pitch=(status-40)/6.0
 			for i in obj.queue.size():
 				var entry=obj.queue[i]
-				button("refund-"+str(i),272+i*pitch,810,pitch-2,33,s.db[entry].name.left(2),"Cancel "+s.db[entry].name+"   •   Refund $"+str(s.price(entry,0)),i==0)
+				button("refund-"+str(i),272+i*pitch,810,pitch-2,33,s.db[entry].name.left(2),"Cancel "+s.db[entry].name+"   •   Refund $"+str(obj.paid[i] if obj.has("paid") else s.price(entry,0)),i==0)
 			bar(272,856,status-40,8,float(obj.work)/s.duration(k,0),GOLD)
 		elif obj.base:
 			label(272,836,"Repairing" if obj.repair else ("Offline" if obj.k=="turret" and team.low else "Operational"),18,MINT)
 			var status_line="GRID   %d"%s.grid_output(obj.k,0)
-			if obj.k in ["lab","core"]:
-				status_line="RESEARCH   %d / 9"%team.tech.size()
+			if obj.has("facility"):
+				status_line="CAPTURED"
+				if obj.k in ["derrick","depot"]: status_line="PAYOUT IN %d s"%ceili((obj.due-s.tick)/float(s.RATE))
+			elif obj.k in ["lab","core"]:
+				status_line="RESEARCH   %d / 10"%team.tech.size()
 			elif obj.k=="hq" and team.f==0 and s.tick<s.powers.get(0,-1)-90*s.RATE:
 				status_line="GRID PULSE  +25"
 			elif s.db[obj.k].has("make"):
@@ -561,7 +570,7 @@ func deck():
 			list.append("repair")
 			if obj.k=="hq": list.append("ability")
 			if obj.k=="supply" and team.f==2: list.append("relocate")
-		if obj.k!="hq": list.append("sell")
+		if obj.k!="hq" and not obj.has("facility"): list.append("sell")
 	if list.size()==0: label(grid_x+10,818,"Construction in progress",20,MUTED)
 	for i in list.size():
 		var index=i
@@ -747,6 +756,11 @@ func overlay():
 		var here=game.world.display_point(e)
 		if cam.is_position_behind(Vector3(here.x,s.alt(e),here.y)): continue
 		var p=project_ui(here,s.alt(e)+(1.86 if e.base else 0.94))
+		if e.has("facility"):
+			var color=GOLD if e.side<0 else (MINT if s.allied(0,e.side) else RED)
+			box(p.x-70,p.y-34,140,21,INK)
+			mid(p.x-70,p.y-18,140,s.db[e.k].name,15,color)
+			if e.operator: bar(p.x-43,p.y+5,86,7,e.progress/100.,GOLD)
 		if preview.has(e.id) and not chosen: ring(here,e.r+0.38,GOLD)
 		if chosen:
 			ring(here,e.r+0.38,MINT)
@@ -802,6 +816,12 @@ func overlay():
 		var unit=game.selected()
 		if game.classic and unit and not unit.base and Input.is_key_pressed(KEY_CTRL):
 			pointer_badge("attack",RED)
+		elif target and target.has("facility"):
+			hover=s.db[target.k].name+"   •   "+s.db[target.k].info
+			if not s.allied(0,target.side):
+				if target.operator: hover+="   •   Capture %d%%"%target.progress
+				else: hover+="   •   "+("Capture with infantry" if team.tech.has("capture") else "Research Capture Building at barracks")
+				pointer_badge("rally",GOLD)
 		elif target and s.allied(0,target.side):
 			pointer_badge("select",MINT)
 		elif target:
@@ -891,10 +911,17 @@ func operations():
 				var pos=origin+op.starts()[i]*4
 				draw_rect(Rect2(pos-Vector2(13,13),Vector2(26,26)),RED if i else Color("239aff"))
 				mid(pos.x-16,pos.y+6,32,"HQ",14)
+			for item in d.facilities:
+				var p=Vector2(item[0],item[1])
+				for at in [p,Vector2(112,112)-p]:
+					var pos=origin+at*4
+					draw_circle(pos,10,INK)
+					mid(pos.x-10,pos.y+6,20,op.Facilities.ICONS[int(item[2])],16,GOLD)
 			hit(op.BOARD,"paint")
 			for i in 8:
 				button("brush-"+str(i),496+105*(i%4),78+floori(i/4.)*49,100,43,op.TOOLS[i],"",op.brush==i)
-			button("biome",496,187,415,42,s.maps[d.map].biome)
+			button("biome",496,187,202,42,s.maps[d.map].name)
+			button("facility-kind",704,187,207,42,s.db[op.Facilities.TYPES[op.kind]].name+"  ›","Click again to cycle facilities",op.brush==8)
 			button("weather",496,236,202,42,op.WEATHER[d.weather])
 			button("bend",704,236,207,42,"River bend   "+str(d.bend))
 			button("slot",496,301,132,42,"Slot "+str(op.slot))

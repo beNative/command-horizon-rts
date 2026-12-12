@@ -1,5 +1,11 @@
 # Change history
 
+## 0.9.0 · Capture and control
+
+- Added seven capturable facilities, animated pumpjacks, ownership flags, capture progress and minimap symbols.
+- Added barracks research, AI capture and defense orders, passive income, healing, grid bonuses, vision and refinery discounts. Cancellation refunds the original purchase price.
+- Added mirrored facility placement to the workshop and persistent capture progress and payout timers to match saves.
+
 ## 0.8.0 · Operations
 
 - Added three linked campaign missions, persistent unlocks, timed reinforcements and staged research.

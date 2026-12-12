@@ -391,6 +391,18 @@ func command(point,enemy={},append=false):
 	if selected().base and not sim.db[selected().k].has("make"):
 		notify("Select mobile units or a production building")
 		return
+	if enemy.has("facility") and not mode and not selected().base:
+		for id in chosen:
+			var unit=sim.entities[id]
+			if unit.k in sim.Facilities.INFANTRY:
+				if not sim.Facilities.assign(sim,unit,enemy):
+					if enemy.side>=0: break
+					notify("Research Capture Building at the barracks")
+				else: notify("Capturing "+sim.db[enemy.k].name)
+				return
+		if enemy.side<0:
+			notify("Select a Ranger or Lancer to capture")
+			return
 	var target=0
 	if not enemy.is_empty() and not sim.allied(0,enemy.side) and not selected().base:
 		what="attack"
@@ -461,6 +473,10 @@ func handle(key):
 		"style": ops.style=(ops.style+1)%4
 		"income": ops.income=not ops.income
 		"launch": start(ops.settings())
+		"facility-kind":
+			if ops.brush==8: ops.kind=(ops.kind+1)%ops.Facilities.TYPES.size()
+			ops.brush=8
+			ops.message="Click map to place. Click facility again to cycle."
 		"slot": ops.slot=ops.slot%3+1
 		"save-map": ops.save_map()
 		"load-map": ops.load_map()
@@ -544,7 +560,7 @@ func handle(key):
 				if restored.options.has("region"):
 					var data=restored.options.region
 					ops.reset(theater)
-					for field in ["bridges","lane","ore","hills","sites","trees","bend"]: ops.draft[field]=data[field]
+					for field in ["bridges","lane","ore","hills","sites","trees","bend","facilities"]: ops.draft[field]=data.get(field,[])
 					ops.draft.home=[int(restored.starts[0].x),int(restored.starts[0].y)]
 					ops.draft.weather=ops.WEATHER.find(data.forecast)
 					ops.rebuild()
@@ -684,7 +700,7 @@ func keyboard(e):
 	if k>=KEY_0 and k<=KEY_9:
 		if e.ctrl_pressed: groups[k]=chosen.duplicate()
 		elif groups.has(k):
-			var ids=groups[k].filter(func(id):return sim.entities.has(id))
+			var ids=groups[k].filter(func(id):return sim.entities.has(id) and sim.entities[id].side==0)
 			merge_selection(ids,e.shift_pressed)
 			if selection_key==k and display_time-selection_time<0.42: center()
 			selection_time=display_time
@@ -840,6 +856,8 @@ func _input(e):
 
 func events():
 	for ev in sim.events:
+		if ev[0]=="captured" and (ev[2]==0 or ev[3][1]==0):
+			notify(sim.db[ev[3][0]].name+(" secured" if ev[2]==0 else " lost"))
 		if ev[0]=="reinforce": notify("Scouting party arrived" if not ev[3] else "Hostile reinforcements incoming")
 		if ev[0]=="collapse":
 			hud.reset_map()
@@ -868,7 +886,7 @@ func events():
 			attack_warn=sim.tick
 		if e.r>0.6 and e.p!=e.prev and e.p.distance_to(cam.focus)<14 and sim.visible(0,e): engine=true
 	sound.mix(engine)
-	chosen=chosen.filter(func(id):return sim.entities.has(id))
+	chosen=chosen.filter(func(id):return sim.entities.has(id) and sim.entities[id].side==0)
 	if chosen.is_empty() and cam.following:
 		cam.following=false
 		cam.target_lift=0.0

@@ -8,6 +8,7 @@ engine="${GODOT:-godot}"
 "$engine" --headless -s tests/movement.gd
 "$engine" --headless -s tests/maps.gd
 "$engine" --headless -s tests/operations.gd
+"$engine" --headless -s tests/facilities.gd
 "$engine" --headless -- --smoke
 "$engine" --headless -- --atlas-test
 "$engine" --headless -s tests/scenario.gd

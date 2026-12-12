@@ -372,6 +372,7 @@ func run(g):
 	await scenery_checks(g)
 	await industry_checks(g)
 	await operation_checks(g)
+	await capture_checks(g)
 	print("PLAY FAILURES ",failures)
 	g.set_process(false)
 	await g.sound.drain()
@@ -672,3 +673,36 @@ func operation_checks(g):
 	for i in 4: s.event("impact",Vector2(56,b),0,3.)
 	g.world.update(1.,0.)
 	check(not s.nav.passable(Vector2(56,b)) and not g.world.decks[b].visible,"collapsed deck closes navigation")
+
+func capture_checks(g):
+	g.theater=0
+	g.start()
+	g.set_process(false)
+	var s=g.sim
+	var oil=s.entities.values().filter(func(e):return e.k=="derrick")[0]
+	var troop=s.entities[5]
+	troop.p=s.nav.nearest(oil.p,oil.p)
+	troop.prev=troop.p
+	s.teams[0].tech.capture=true
+	s.vision()
+	g.cam.zoom=12
+	g.cam.snap()
+	g.cam.center_at(oil.p,true)
+	g.world.update(0,0)
+	g.mouse_scheme=g.MouseScheme.RIGHT
+	g.select([troop.id])
+	g.hud.queue_redraw()
+	await snap("derrick")
+	click(g.cam.screen(oil.p,1.85),2)
+	check(troop.mode=="capture","right click captures neutral oil derrick")
+	for i in 50: s.step()
+	g.world.update(.1,0)
+	g.hud.queue_redraw()
+	await snap("capturing")
+	check(oil.progress==50,"visible capture progress")
+	for i in 50: s.step()
+	g.events()
+	g.world.update(.1,0)
+	g.hud.queue_redraw()
+	await snap("secured")
+	check(oil.side==0 and g.world.nodes[oil.id].owner_id==0,"derrick ownership updates flag")

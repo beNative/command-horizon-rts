@@ -6,6 +6,8 @@ class Visual:
 	var body:MeshInstance3D
 	var part:Node3D
 	var tail:Node3D
+	var flag:MeshInstance3D
+	var owner_id=-2
 	var scaffold:Node3D
 	var crane:Node3D
 	var door:Node3D
@@ -182,7 +184,16 @@ func spawn(e):
 	var state=Visual.new()
 	state.body=n
 	var rotor
-	if e.k in ["hq","radar","heli"]:
+	if e.has("facility"):
+		state.flag=instance(models.model("banner",t),n)
+		state.flag.position=Vector3(1.76,3.6,1.53)
+		if e.k=="derrick":
+			rotor=instance(models.model("beam",t),n)
+			rotor.position=Vector3(0,2.48,.76)
+		elif e.k=="relaypost":
+			rotor=instance(models.model("dish",t),n)
+			rotor.position.y=3.12
+	elif e.k in ["hq","radar","heli"]:
 		rotor=instance(models.model("rotor" if e.k=="heli" else "dish",t),n)
 		rotor.position.y=0.89 if e.k=="heli" else 3.2
 		if e.k=="heli":
@@ -219,6 +230,7 @@ func display_point(e) -> Vector2:
 	return Vector2(p.x,p.z)
 
 func angle(e):
+	if e.has("facility"): return 0.0
 	if e.base and e.k!="turret": return PI*e.side
 	return atan2(-e.facing.x,-e.facing.y)
 
@@ -395,10 +407,16 @@ func update(delta,alpha):
 			if ((e.k in ["hq","turret"] and not sim.teams[e.side].low) or (not e.base and not e.air and e.r>.5)) and camera.is_position_in_frustum(n.position):
 				light_unit(lamps[lit],e,n,now)
 				lit+=1
-		if e.base: update_building(state,e,now)
+		if state.flag:
+			if state.owner_id!=e.side:
+				state.owner_id=e.side
+				state.flag.mesh=models.model("banner",sim.faction(e.side))
+			state.flag.rotation.y=.18*sin(now*3.+e.id)
+		elif e.base: update_building(state,e,now)
 		var part=state.part
 		if part:
 			match e.k:
+				"derrick": part.rotation.z=.27*sin(now*2.7+e.id)
 				"rig":
 					part.visible=e.cargo>0
 					if part.visible:
@@ -431,7 +449,7 @@ func update(delta,alpha):
 func update_building(state:Visual,e,now:float):
 	var team=sim.teams[e.side]
 	var body=state.body
-	var live=not e.build and not team.low
+	var live=e.side>=0 and not e.build and not team.low
 	if state.powered!=live:
 		state.powered=live
 		body.material_override.set_shader_parameter("powered",live)

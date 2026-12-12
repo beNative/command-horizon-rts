@@ -26,7 +26,7 @@ func think(s):
 	var danger=0
 	for e in s.entities.values():
 		if e.side!=side:
-			if s.allied(side,e.side) or not s.visible(side,e): continue
+			if e.side<0 or s.allied(side,e.side) or not s.visible(side,e): continue
 			if e.air: wing+=1
 			if e.k=="tank": armor+=1
 			if e.p.distance_to(home)<26:
@@ -44,6 +44,7 @@ func think(s):
 	state.heavy=maxi(armor,state.heavy-1)
 	state.pressure=danger
 	var t=s.teams[side]
+	if t.tech.has("capture") and idle: s.Facilities.dispatch(s,side,idle)
 	var plan={"rally_size":[6,8,10][level]+[0,-3,4][personality],"objective":target}
 	if provider.is_valid():
 		var suggestion=provider.call(state.duplicate(),t.cash,units.size())
@@ -131,7 +132,9 @@ func production(s,b,count,reserve):
 							u=tech
 							break
 			"camp":
-				if team.cash>200 or not b.has("factory"):
+				if s.tick>460 and not team.tech.has("capture") and team.cash>=reserve+s.price("capture",side):
+					u="capture"
+				elif team.cash>200 or not b.has("factory"):
 					u="lancer" if state.heavy or s.rng.randf()<0.32 else "troop"
 			"factory":
 				if count.get("aa",0)<state.air: u="aa"

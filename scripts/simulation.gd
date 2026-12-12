@@ -5,6 +5,7 @@ const Navigation = preload("navigation.gd")
 const Commander = preload("commander.gd")
 const Economy = preload("economy.gd")
 const Combat = preload("combat.gd")
+const Facilities=preload("facilities.gd")
 const HQ = [Vector2(22,85),Vector2(90,27)]
 const BUILD = ["plant","camp","supply","factory","turret","lab","radar","strip","core"]
 const RATE = 10
@@ -95,13 +96,14 @@ func _init(f=0,enemy=1,map=0,level=1,duel=false,seed_value=1729,settings={}):
 					u.p=nav.nearest(u.p,p)
 					u.prev=u.p
 		if side!=0 or duel: bots[side]=Commander.new(side,level)
+	Facilities.place(self)
 	refresh()
 	vision()
 
-func faction(side): return colors[side]
+func faction(side): return Facilities.NEUTRAL if side<0 else colors[side]
 
 func allied(a,b):
-	return a==b or (options.get("allies",false) and a%2==b%2)
+	return a==b or (a>=0 and b>=0 and options.get("allies",false) and a%2==b%2)
 
 func enemy_base(side):
 	var best=-1
@@ -148,7 +150,9 @@ func scenario_tick():
 			if side: order([u.id],"advance",starts[0])
 		event("reinforce",starts[0],0,side)
 
-func price(k,side): return roundi(db[k].get("cost",0)*faction(side).price/5.0)*5
+func price(k,side):
+	var base=roundi(db[k].get("cost",0)*faction(side).price/5.0)*5
+	return roundi(base*.9) if k in db.factory.make and teams[side].has.has("refinery") else base
 func duration(k,side):
 	var d=db[k]
 	var ticks=d.get("time",0)*RATE*faction(side).time
@@ -208,6 +212,10 @@ func remove(e):
 		if teams.size()>2 or mission in [0,1]:
 			for u in entities.values():
 				if u.side==e.side:
+					if u.has("facility"):
+						u.side=-1
+						u.repair=false
+						continue
 					entities.erase(u.id)
 					if u.base: nav.occupy(u.p,u.r,false)
 	event("death",e.p,e.side,e.k)
@@ -272,7 +280,7 @@ func site(k,side,p,relocate=0):
 		if b.id==relocate or b.air: continue
 		var dist=p.distance_to(b.p)
 		if dist<r+b.r+(1.45 if b.base else 0.2): return "Occupied"
-		if b.base and b.side==side and not b.build and dist<19: linked=true
+		if b.base and not b.has("facility") and b.side==side and not b.build and dist<19: linked=true
 	return "" if linked else "Build closer to a base"
 
 func build(k,side,p,relocate=0):
@@ -291,7 +299,9 @@ func build(k,side,p,relocate=0):
 
 func enqueue(b,k):
 	if b.build or not k in db[b.k].get("make",[]) or b.queue.size()>=6 or requirement(k,b.side)!="": return false
-	teams[b.side].cash-=price(k,b.side)
+	if not b.has("paid"): b.paid=b.queue.map(func(item):return price(item,b.side))
+	b.paid.append(price(k,b.side))
+	teams[b.side].cash-=b.paid.back()
 	b.queue.append(k)
 	teams[b.side].pending[k]=true
 	return true
@@ -299,12 +309,13 @@ func enqueue(b,k):
 func cancel(b,index=-1):
 	if index==-1: index=b.queue.size()-1
 	if index<0 or index>=b.queue.size(): return
-	teams[b.side].cash+=price(b.queue.pop_at(index),b.side)
+	var key=b.queue.pop_at(index)
+	teams[b.side].cash+=b.paid.pop_at(index) if b.has("paid") else price(key,b.side)
 	if index==0: b.work=0
 	refresh()
 
 func sell(b):
-	if b.k=="hq" or not b.base: return
+	if b.k=="hq" or b.has("facility") or not b.base: return
 	while b.queue.size(): cancel(b)
 	teams[b.side].cash+=int(price(b.k,b.side)*(.8 if b.build else (.75 if teams[b.side].tech.has("salvage") else .5)))
 	remove(b)
@@ -433,9 +444,18 @@ func spread(e):
 func act(e):
 	e.prev=e.p
 	if e.cool>0: e.cool-=1
+	if e.has("facility"):
+		Facilities.update(self,e)
+		if e.side<0: return
 	if e.base:
 		economy.progress(self,e)
 		if not e.build and e.k=="turret": combat.engage(self,e)
+		return
+	if tick%RATE==0 and not e.air and e.hp<e.maxhp:
+		var foot=e.k in Facilities.INFANTRY
+		if teams[e.side].has.has("hospital" if foot else "garage"): e.hp=minf(e.maxhp,e.hp+(2 if foot else 4))
+	if e.mode=="capture":
+		Facilities.approach(self,e)
 		return
 	if e.mode=="mine" and e.k=="rig":
 		economy.collect(self,e)
@@ -512,6 +532,7 @@ func vision():
 	sight_revision+=1
 	for side in teams.size(): fog[side].copy_from(explored[side])
 	for e in entities.values():
+		if e.side<0: continue
 		var radius=roundi(db[e.k].get("see",13)*faction(e.side).sight)
 		if e.k=="radar" and teams[e.side].tech.has("relay"): radius=roundi(radius*1.25)
 		if e.build or (e.k=="radar" and teams[e.side].low): radius=5

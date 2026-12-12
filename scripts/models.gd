@@ -29,6 +29,7 @@ func model(k,team,r=1.0,distant=false,close=true):
 		return meshes[key]
 	var detail=Fabrication.new(g,paint,trim)
 	match k:
+		"derrick","refinery","station","relaypost","depot","garage","hospital","beam","banner": preload("industry.gd").mesh(g,k,trim)
 		"troop","lancer": soldier(k)
 		"tank","rig","siege","scout","aa": car(k)
 		"heli","jet","drone": aircraft(k)

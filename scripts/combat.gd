@@ -1,7 +1,7 @@
 extends RefCounted
 
 func valid(s,e,v):
-	if v.is_empty() or s.allied(v.side,e.side) or v.hp<=0: return false
+	if v.is_empty() or v.side<0 or s.allied(v.side,e.side) or v.hp<=0: return false
 	if v.air and s.db[e.k].type not in ["bolt","sky"]: return false
 	return s.visible(e.side,v)
 
@@ -62,7 +62,7 @@ func resolve(s):
 			for u in s.near(shot.end,shot.aoe+3):
 				if (shot.get("forced",false) or not s.allied(u.side,shot.side)) and not u.air and u.p.distance_to(shot.end)<shot.aoe+u.r:
 					hit(s,u,shot)
-		elif not v.is_empty(): hit(s,v,shot)
+		elif not v.is_empty() and (shot.get("forced",false) or not s.allied(v.side,shot.side)): hit(s,v,shot)
 		elif shot.target==0:
 			for u in s.near(shot.end,4):
 				if not u.air and u.p.distance_to(shot.end)<=u.r:

@@ -8,6 +8,7 @@ func power(s):
 		team.has={}
 		team.pending={}
 	for e in s.entities.values():
+		if e.side<0: continue
 		var team=s.teams[e.side]
 		if not e.base:
 			team.pop+=1
@@ -86,6 +87,7 @@ func progress(s,e):
 	if e.work>=s.duration(k,e.side):
 		e.work=0
 		e.queue.pop_front()
+		if e.has("paid"): e.paid.pop_front()
 		if s.db[k].has("tech"):
 			t.tech[k]=true
 			s.event("upgrade",e.p,e.side,k)

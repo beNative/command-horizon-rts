@@ -79,3 +79,7 @@ Industrial prerequisites refer to completed research IDs. The simulation compute
 The optional simulation settings dictionary selects the campaign, Frontier arena or a sandbox map. Starts are instance data. Alliances use alternating commander indices and share vision while orders remain owner-specific. A commander drops out on HQ loss. Losing the human HQ ends play immediately. Save data embeds the scenario options, bot states, fog images, ability timers, eliminated sides, bridge hits and terrain scars. Original duel saves fall back to their existing two-team data.
 
 The workshop uses the navigation preview for the river profile. Before deployment the editor checks HQ clearances and complete routes to ore and the opposing start. The landscape cache includes the region and start positions. Bridge meshes are separate from ground batches so collapse can remove a deck while the grid revision reroutes ground traffic.
+
+## Facilities
+
+The simulation creates facilities after deploying the starting armies. Neutral structures use side -1. They occupy the navigation grid, provide no sight or team benefits and are excluded from automatic targeting. A capture changes ownership on the existing entity. Its operator ID, progress, first-claim flag and next payout tick are stored alongside normal entity state. The economy refreshes ownership bonuses on the next tick. Each production queue records paid prices so a later refinery transfer cannot change the refund.

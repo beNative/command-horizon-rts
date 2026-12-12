@@ -27,7 +27,7 @@ func _init():
 		check([s.teams[0].supply==37,s.entities[1].hp==hp,s.teams[0].cash==cash+400][i],"HQ ability "+str(i))
 		s.tick=[350,600,800][i]
 		s.scenario_tick()
-		check(s.entities.size()==18,"scripted arrivals "+str(i))
+		check(s.entities.values().filter(func(e):return not e.has("facility")).size()==18,"scripted arrivals "+str(i))
 		if i==0: s.teams[0].earned=3000
 		if i==1: s.tick=1800
 		if i==2: s.remove(s.entities[8])

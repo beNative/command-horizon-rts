@@ -1,6 +1,26 @@
-# COMMAND HORIZON · 0.8.0
+# COMMAND HORIZON · 0.9.0
 
 A single-player, 3D base-building RTS for Windows and Linux. Win by destroying the opposing command HQ. You lose when yours falls.
+
+## Capture an oil derrick
+
+Build a **Barracks** and research **Capture Building** in Orders. Select a Ranger or Lancer and right-click a visible facility. Classic controls use left-click. If you select a group, one infantry unit carries out the order. The unit must stay in range for ten uninterrupted seconds. Moving it away or losing it resets progress. After capture, the unit guards the site.
+
+Minimap symbols mark facility locations. Gold indicates neutral or unseen ownership, mint indicates friendly ownership and red indicates hostile ownership. Select a captured site to toggle paid repairs. You cannot sell a captured building. Damaged facilities can be destroyed. Capturing a site transfers its benefits, with a new payout timer for the next owner.
+
+| Symbol | Facility | Benefit |
+| --- | --- | --- |
+| $ | Oil Derrick | 1,000 credits on the first capture only, then 200 every 12 seconds |
+| % | Oil Refinery | 10% discount on new Motor works orders |
+| + | Hospital | Infantry regain 2 HP per second |
+| R | Repair Bay | Ground vehicles regain 4 HP per second |
+| P | Power Station | 30 power |
+| V | Radar Station | Vision over a 30-tile radius before faction modifiers |
+| S | Supply Depot | 650 credits every 45 seconds |
+
+Income and power stack per facility. Discounts and healing apply once per type. Payouts count toward income objectives. Timers use match time. Older saves keep their original battlefield, so start a fresh match for the new sites.
+
+In the workshop, click **Oil Derrick** to select the facility brush. Click the same button again to cycle through types. Place a mirrored pair on clear ground away from roads, ore and HQs. Placing any pairs replaces automatic placement. With no manual pairs, the game searches for open sites when you launch the map.
 
 ## Operations
 

@@ -2,6 +2,8 @@ extends RefCounted
 
 const Nav=preload("navigation.gd")
 const PROGRESS="user://campaign.cfg"
+const Facilities=preload("facilities.gd")
+var kind=0
 const TOOLS=["Hill","Village","Ore","Grove","Bridge","Road","HQ","Erase"]
 const WEATHER=["Regional","Clear","Rain","Mist","Snow","Sandstorm"]
 const STYLES=["Balanced","Rush","Patient","Mixed"]
@@ -38,7 +40,7 @@ func settings():
 	return {"count":count,"allies":allies and count>2,"cash":CREDIT[money],"income":income,"style":style}
 
 func reset(index):
-	draft={"map":index,"weather":0,"bend":0,"lane":23,"bridges":[20,56,92],"ore":[[12,72],[33,100],[41,56],[17,21]],"hills":[],"sites":[],"trees":[],"home":[22,85]}
+	draft={"map":index,"weather":0,"bend":0,"lane":23,"bridges":[20,56,92],"ore":[[12,72],[33,100],[41,56],[17,21]],"hills":[],"sites":[],"trees":[],"facilities":[],"home":[22,85]}
 	undo.clear()
 	message="Edit either bank. Objects are mirrored."
 	rebuild()
@@ -62,6 +64,12 @@ func paint(p):
 				return
 			if brush<2: point.append(4)
 			draft[group].append(point)
+		8:
+			if p.x>44 or draft.facilities.size()>=16:
+				message="Use the banks. Limit 16 pairs."
+				return
+			point.append(kind)
+			draft.facilities.append(point)
 		4:
 			for z in draft.bridges:
 				if abs(z-original.y)<10: return
@@ -78,13 +86,13 @@ func paint(p):
 						draft.bridges.erase(z)
 						break
 			else:
-				for group in ["hills","sites","ore","trees"]:
+				for group in ["hills","sites","ore","trees","facilities"]:
 					draft[group]=draft[group].filter(func(v):return p.distance_to(Vector2(v[0],v[1]))>5)
 	rebuild()
 
 func region(maps):
 	var data=maps[draft.map].duplicate(true)
-	for key in ["bend","lane","bridges","ore","hills","sites","trees"]: data[key]=draft[key]
+	for key in ["bend","lane","bridges","ore","hills","sites","trees","facilities"]: data[key]=draft[key]
 	data.name="Workshop "+str(slot)
 	data.forecast=WEATHER[draft.weather]
 	return data
@@ -94,7 +102,14 @@ func starts():
 	return [p,Vector2(112,112)-p]
 
 func valid(d):
-	if not d is Dictionary or d.size()!=10: return false
+	if not d is Dictionary: return false
+	if not d.has("facilities"): d.facilities=[]
+	if d.size()!=11 or not d.facilities is Array or d.facilities.size()>16: return false
+	for item in d.facilities:
+		if not item is Array or item.size()!=3: return false
+		for n in item:
+			if typeof(n) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(n) or n!=int(n): return false
+		if item[0]<5 or item[0]>44 or item[1]<5 or item[1]>107 or item[2]<0 or item[2]>=Facilities.TYPES.size(): return false
 	for key in ["map","weather","bend","lane"]:
 		if typeof(d.get(key)) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(d[key]): return false
 		d[key]=int(d[key])
@@ -124,9 +139,22 @@ func validate():
 		for p in bases:
 			if p.distance_to(Vector2(h.x,h.z))<h.y+5: return "Move obstacles farther from HQ."
 	for p in bases: nav.occupy(p,3,true)
+	var placed=[]
+	for item in draft.facilities:
+		var pos=Vector2(item[0],item[1])
+		for p in [pos,Vector2(112,112)-pos]:
+			if nav.near_river(p,3) or nav.road(p) or bases.any(func(b):return p.distance_to(b)<11): return "Move facility away from HQ, road or river."
+			if placed.any(func(q):return p.distance_to(q)<6): return "Separate the facilities."
+			for h in nav.hills:
+				if p.distance_to(Vector2(h.x,h.z))<h.y+3: return "Facility overlaps terrain."
+			for seam in nav.seams:
+				if p.distance_to(seam.p)<5: return "Facility overlaps ore."
+			placed.append(p)
+			nav.occupy(p,2,true)
 	var origin=nav.nearest(bases[0],bases[0])
 	var targets=[nav.nearest(bases[1],bases[1])]
 	for seam in nav.seams: targets.append(seam.p)
+	for p in placed: targets.append(nav.nearest(p,p))
 	for goal in targets:
 		var path=nav.path(origin,goal)
 		if not nav.passable(goal) or (origin!=goal and (path.is_empty() or path[-1]!=goal)): return "HQ or ore blocked. Erase nearby obstacles."
