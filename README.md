@@ -1,4 +1,4 @@
-# COMMAND HORIZON · 0.5.0
+# COMMAND HORIZON · 0.6.0
 
 A single-player, 3D base-building RTS for Windows and Linux. Win by destroying the opposing command HQ. You lose when yours falls.
 
@@ -15,6 +15,12 @@ From a source checkout, open project.godot in Godot 4.7.2 or run the export scri
 - **Linux x86-64** — run `./build/linux/CommandHorizon.x86_64` from the project directory. Keep the launcher and its sibling `CommandHorizon.bin` together.
 - **Windows x86-64** — launch `build/windows/CommandHorizon.exe`. This is an unsigned development build.
 - **Source** — import `project.godot` in Godot 4.7.2 and press F5. The regular GDScript editor is sufficient. With a Godot executable on PATH, run `godot --headless --import` once and then `godot --path .`. On Linux with the Godot Flatpak, open the editor with `flatpak run org.godotengine.Godot --editor --path "$PWD"`.
+
+## Landscape and model detail
+
+In **Settings**, click **Detail** to cycle between **Auto** (default), **High** and **Low**. High keeps fine scenery and vehicle fittings visible farther out. Low switches to simpler models sooner. Click **Done** to save. All three keep the selected MSAA level and native resolution.
+
+Look upstream in Frostline Pass, Emberwood or Pelican Reach for waterfalls. Follow the main roads in Breakwater to see embedded rails and tunnel entrances. The portals are scenery. In Alder Valley, look for shops, silos and parked cars. Nearby area impacts can collapse a whole scenic lot. Its footprint remains blocked after the collapse and the rubble survives saving and loading.
 
 The Compatibility renderer uses the full window at native resolution. Press **F11** for fullscreen. The main menu shows the graphics device under the camera controls. Press **F3** during play to check it again. A CPU fallback warning means the game could not get hardware acceleration. Software rendering can be extremely slow at high resolutions.
 

@@ -18,6 +18,7 @@ var bots = {}
 var teams = []
 var entities = {}
 var shots = []
+var ruins = {}
 var events = []
 var fog = []
 var explored = []
@@ -93,6 +94,13 @@ func remove(e):
 	dirty=true
 
 func event(kind,p,side,data):
+	# Collapsed scenery keeps the original impassable footprint.
+	if kind=="impact" and data>0:
+		for i in nav.lots:
+			if ruins.has(i): continue
+			var h=nav.hills[i]
+			if p.distance_to(Vector2(h.x,h.z))<=h.y+data:
+				ruins[i]=true
 	events.append([kind,p,side,data])
 
 func refresh():

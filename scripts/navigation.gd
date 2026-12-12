@@ -10,6 +10,7 @@ var lane := 23.0
 var road_start := 11.5
 var bend := 0.0
 var rock_count := 0
+var lots=[]
 var course := PackedFloat32Array()
 
 func _init(data,preview=false):
@@ -30,6 +31,8 @@ func _init(data,preview=false):
 	for p in data.sites:
 		hills.append(Vector3(p[0],p[2],p[1]))
 		hills.append(Vector3(SIZE-p[0],p[2],SIZE-p[1]))
+	for i in hills.size():
+		if i>=rock_count or (data.theme in ["oasis","copper"] and cliff_site(i)): lots.append(i)
 	for p in data.ore:
 		for v in [Vector2(p[0],p[1]),Vector2(SIZE-p[0],SIZE-p[1])]:
 			seams.append({"p":v,"ore":11500})
@@ -57,6 +60,9 @@ func near_river(p:Vector2,r:float) -> bool:
 	for row in range(floori(p.y-r),ceili(p.y+r)+1):
 		if absf(p.x-river_x(row))<r+4: return true
 	return false
+
+func cliff_site(i):
+	return i in [8,9,14,15]
 
 func road(p:Vector2):
 	for b in bridges:

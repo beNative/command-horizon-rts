@@ -15,6 +15,7 @@ const ASH=Color("b9a98b")
 var tiles={}
 var accents={}
 var fine_meshes=[]
+var sites={}
 var shade=Image.create(896,896,false,Image.FORMAT_RGBA8)
 var stamps={}
 
@@ -59,6 +60,8 @@ func build(nav,index,data):
 					for n in 5: boulder(x-side*rng.randf_range(0.3,1.22),-0.18,z+rng.randf(),rng.randf_range(0.12,0.42),0.26,stone.lightened(0.09))
 	g=ground
 	for b in nav.bridges:
+		for side in [-1,1]:
+			scenery.approach(g,56+side*6.2,b+side*3.23,side)
 		var approach=(nav.road_start+52.5)*0.5
 		road(approach,b,52.5-nav.road_start,0.0)
 		road(112-approach,b,52.5-nav.road_start,0.0)
@@ -73,20 +76,22 @@ func build(nav,index,data):
 		for i in 9: g.box(52+i,0.07,b,0.93,0.05,6.95,Color("847d6c"))
 		for i in 5: g.box(52+i*2,0.106,b,0.92,0.02,0.12,Color("f6cb82"))
 		crossing(b)
-	for x in [nav.lane,112-nav.lane]: road(x,56,112,PI/2)
+	for x in [nav.lane,112-nav.lane]:
+		road(x,56,112,PI/2)
+		if theme=="port": scenery.railway(g,x)
+	if theme in ["snow","tropic","autumn"]: falls(nav.river_x(0))
 	for i in nav.hills.size():
 		var h=nav.hills[i]
 		tile(h.x,h.z)
 		if i>=nav.rock_count:
 			stain(h.x,h.z,h.y*1.52)
-			if theme=="basalt": works(h.x,0,h.z)
-			else: scenery.site(g,h.x,h.z,h.y)
+			lot(i,h,0)
 			continue
 		var wooded=theme in ["snow","meadow","autumn","tropic"]
 		var top=wooded_hill(h.x,h.z,h.y) if wooded else mesa(h.x,h.z,h.y)
 		if theme in ["oasis","copper"]:
 			if i in [4,5]: works(h.x,top,h.z)
-			elif i in [8,9,14,15]: scenery.cottage(g,h.x,h.z,Color("8d5435"))
+			elif nav.cliff_site(i): lot(i,h,top)
 		elif wooded:
 			grove(h.x,h.z,h.y,top)
 		elif theme=="basalt":
@@ -96,9 +101,13 @@ func build(nav,index,data):
 	for i in range(-5,120,6):
 		for j in [-5,117]:
 			tile(i,j)
-			mesa(i,j,rng.randf_range(5.1,6.8),true)
+			var mouth=absf(i-nav.river_x(clampf(j,0,112)))<6.5
+			if not mouth: mesa(i,j,rng.randf_range(5.1,6.8),true)
 			if theme in ["snow","meadow","autumn","tropic"]:
-				for n in 4: tree(i+n*1.4,0,1 if j<0 else 111,rng.randf_range(3.2,5.3))
+				for n in 4:
+					var z=1 if j<0 else 111
+					if not nav.near_river(Vector2(i+n*1.4,z),0.7):
+						tree(i+n*1.4,0,z,rng.randf_range(3.2,5.3))
 			tile(j,i)
 			mesa(j,i,rng.randf_range(5.1,6.8),true)
 			if theme in ["snow","meadow","autumn","tropic"]:
@@ -142,10 +151,25 @@ func build(nav,index,data):
 		g.quad(Vector3(x0-3.48,-0.12,z),Vector3(x0+3.48,-0.12,z),Vector3(x1+3.48,-0.12,z+1),Vector3(x1-3.48,-0.12,z+1),Color(region.water))
 	g.box(56,-0.36,56,260,0.12,260,stone.darkened(0.35))
 	var meshes=[ground.finish()]
-	for batch in tiles.values(): meshes.append(batch.finish())
+	for batch in tiles.values():
+		if not batch.vertices.is_empty(): meshes.append(batch.finish())
 	for batch in accents.values(): fine_meshes.append(batch.finish())
 	shade.generate_mipmaps()
 	return meshes
+
+func lot(index,h,y):
+	var original=g
+	g=Geometry.new()
+	if y>0:
+		scenery.cottage(g,0,0,Color("8d5435"))
+	elif theme=="basalt":
+		works(0,0,0)
+	else:
+		scenery.site(g,0,0,h.y,h.x>56)
+	var rubble=Geometry.new()
+	scenery.ruins(rubble,0,0,2.1 if y>0 else h.y)
+	sites[index]=[Vector3(h.x,y,h.z),g.finish(),rubble.finish()]
+	g=original
 
 func tree(x,y,z,height):
 	stain(x,z,height*0.63)
@@ -235,6 +259,10 @@ func road(x,z,length,yaw):
 	var along=Vector2.from_angle(-yaw)
 	for i in floori(length/3.0):
 		var spot=Vector2(x,z)+along*(i*3-length*0.5+1.65)
+		if i%4==1:
+			var scar=spot+dir*1.12
+			g.cyl(scar.x,lift+0.023,scar.y,0.32,0.007,Color(region.road).darkened(0.35),7)
+			g.cyl(scar.x+0.045,lift+0.028,scar.y,0.23,0.005,Color(region.road).darkened(0.19),6)
 		if theme not in ["tropic","meadow","autumn"]:
 			g.box(spot.x,lift+0.025,spot.y,1.38,0.012,0.11,Color("d9ca9e"),0,1,rot)
 		for a in [-1,1]:
@@ -289,8 +317,10 @@ func mesa(x,z,r,rim=false):
 	return height
 
 func blade(a,b,c,color):
+	var start=g.vertices.size()
 	g.tri(a,b,c,color)
 	g.tri(c,b,a,color.darkened(0.12))
+	g.tag(start,Geometry.Joint.WIND,1.0)
 
 func shrub(x,z,size,reed=false):
 	stain(x,z,size*0.93)
@@ -361,3 +391,32 @@ func works(x,y,z):
 	g.box(x,y+3.68,z-0.94,3.8,0.206,0.38,RUST)
 	g.cyl(x,y+2.64,z-0.94,0.063,4.83,IRON,6)
 	g.cyl(x,y+5.057,z-0.94,0.098,0.22,Color("f34024"),7)
+
+func falls(x):
+	# A stepped lip feeds the navigational river at the upstream map edge.
+	g.box(x,1.66,-0.46,6.6,3.76,1.3,stone,0.21)
+	# Join the flow across adjacent ribbons and bend it forward at the lip.
+	var start=g.vertices.size()
+	var previous=[]
+	for j in 33:
+		var px=x+(j-16)*0.17
+		var z=0.43+0.14*sin(j*0.68)+0.044*cos(j*2.7)
+		var h=3.63+0.05*cos(j*1.6)
+		var path=[]
+		for level in 10:
+			var t=level/9.0
+			path.append(Vector3(px,h-(h+0.16)*t*t,z-0.64+1.36*t))
+		if j:
+			for k in 9:
+				g.quad(previous[k],path[k],path[k+1],previous[k+1],Color(region.water))
+		previous=path
+	g.tag(start,Geometry.Joint.CASCADE,1)
+	for a in [-1,1]:
+		for j in 5:
+			var px=x+a*(3.25+j*0.42)
+			var py=0.27+sin(j)
+			g.cyl(px,1.2,py,0.94,4.1+cos(j),stone,7,0.74)
+			boulder(px,0,py+1.12,1.31,1.72,stone)
+			boulder(px,2.4,py,1.03,1.55,stone.lightened(0.13))
+		for j in 6:
+			boulder(x+a*(2.14+j*0.21),-0.19,1.22+j*0.44,0.55,0.53,stone)

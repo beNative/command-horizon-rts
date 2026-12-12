@@ -4,7 +4,7 @@ const Sim=preload("simulation.gd")
 const VERSION=2
 
 static func save_match(s,cam,path=PATH):
-	var data={"version":VERSION,"map":s.theater,"level":s.difficulty,"tick":s.tick,"next":s.next_id,"teams":s.teams,"entities":s.entities,"shots":s.shots,"seams":s.nav.seams,"sight":[s.fog[0].get_data(),s.fog[1].get_data()],"bot":s.bots[1].state,"random":s.rng.state,"bookmarks":cam.bookmarks,"camera":[cam.goal,cam.zoom,cam.heading,cam.tilt_target],"revision":s.nav.revision}
+	var data={"version":VERSION,"map":s.theater,"level":s.difficulty,"tick":s.tick,"next":s.next_id,"teams":s.teams,"entities":s.entities,"ruins":s.ruins,"shots":s.shots,"seams":s.nav.seams,"sight":[s.fog[0].get_data(),s.fog[1].get_data()],"bot":s.bots[1].state,"random":s.rng.state,"bookmarks":cam.bookmarks,"camera":[cam.goal,cam.zoom,cam.heading,cam.tilt_target],"revision":s.nav.revision}
 	var file=FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if not file: return false
 	file.store_var(data)
@@ -24,6 +24,7 @@ static func restore(cam,path=PATH):
 	s.tick=data.tick
 	s.next_id=data.next
 	s.shots=data.shots
+	s.ruins=data.get("ruins",{})
 	s.nav=Sim.Navigation.new(s.maps[data.map])
 	s.nav.seams=data.seams
 	for e in s.entities.values():

@@ -47,6 +47,7 @@ var elapsed=0.0
 var debug=false
 var low=false
 var shadows=true
+var detail=1
 const UI_SCALES=[50,60,75,85,100,110,125,135,150]
 var ui_percent=100
 var ui_scale=1.0
@@ -95,6 +96,7 @@ func _ready():
 			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS,true)
 		classic=true
 		game_speed=1.0
+		detail=1
 		ui_percent=100
 		vsync=false
 		samples=4
@@ -176,6 +178,7 @@ func load_options(save=false):
 		cfg.set_value("graphics","vsync",vsync)
 		for key in ["speed","edges","zoom_speed","cinematic","response"]: cfg.set_value("camera",key,cam.get(key))
 		cfg.set_value("graphics","shadows",shadows)
+		cfg.set_value("graphics","detail",detail)
 		cfg.set_value("audio","levels",sound.levels)
 		cfg.save("user://options.cfg")
 	elif cfg.load("user://options.cfg")==OK:
@@ -193,6 +196,7 @@ func load_options(save=false):
 		cam.speed=cfg.get_value("camera","speed",1.0)
 		cam.edges=cfg.get_value("camera","edges",true)
 		shadows=cfg.get_value("graphics","shadows",true)
+		detail=clampi(cfg.get_value("graphics","detail",1),0,2)
 		sound.levels=cfg.get_value("audio","levels",sound.levels)
 		sound.mix(false)
 
@@ -215,6 +219,7 @@ func switch(s,scene):
 	state=scene
 	world=World.new()
 	add_child(world)
+	world.detail=detail
 	world.setup(s,state=="menu",assets)
 	world.sun.shadow_enabled=shadows
 	cam.preview=state=="menu"
@@ -461,6 +466,10 @@ func handle(key):
 			load_options(true)
 			state=previous
 		"scheme": classic=not classic
+		"detail":
+			detail=(detail+1)%3
+			world.detail=detail
+			world.update(0,elapsed*Sim.RATE)
 		"msaa":
 			samples=2 if samples==8 else samples*2
 			configure_rendering()

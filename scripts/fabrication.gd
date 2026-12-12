@@ -199,7 +199,11 @@ func suit():
 		g.box(0.168*a,0.83,0.324,0.064,0.42,0.12,FRAME)
 		g.box(0.19*a,0.61,-0.18,0.124,0.176,0.115,shade,0.02)
 		g.cyl(0.29*a,0.952,-0.332,0.117,0.17,FRAME,7,0.92,LONG)
+		var cuff=g.vertices.size()
 		g.box(0.14*a,0.178,0.08*a,0.23,0.062,0.23,trim,0.024)
+		g.tag(cuff,g.Joint.LEG,a)
+		g.box(a*0.134,0.87,-0.225,0.115,0.145,0.067,FRAME,0.016)
+		g.box(a*0.134,0.91,-0.26,0.12,0.045,0.022,shade)
 	g.rod(Vector3(-0.15,0.92,0.26),Vector3(-0.186,1.53,0.32),0.013,FRAME,4)
 
 func vehicle(k):
@@ -213,15 +217,25 @@ func vehicle(k):
 		var n=5 if heavy else 3
 		for i in n:
 			var z=lerpf(-d*0.36,d*0.36,float(i)/(n-1))
+			var wheel=g.vertices.size()
 			var hub=x+a*0.275
 			g.cyl(hub,0.34,z,0.126,0.034,FRAME,9,1,CROSS)
 			g.cyl(hub+0.021*a,0.34,z,0.079,0.047,shade if heavy else trim,6,1,CROSS)
-			for j in (6 if heavy else 12):
-				var t=j*PI/6
-				if heavy:
-					g.box(x+a*0.213,0.082,z+(j-2.5)*0.073,0.138,0.085,0.053,SLATE)
-				else:
+			for j in 4:
+				var t=j*PI/2
+				g.box(hub+a*0.024,0.34+0.101*cos(t),z+0.101*sin(t),0.024,0.027,0.027,SILVER)
+			if not heavy:
+				for j in 12:
+					var t=j*PI/6
 					g.box(x,0.34+0.34*cos(t),z+0.34*sin(t),0.524,0.045,0.092,FRAME,0,1,Vector3(t,0,0))
+			g.tag(wheel,g.Joint.WHEEL,z)
+		if heavy:
+			# The shader wraps each shoe around both end wheels.
+			for j in 28:
+				var shoe=g.vertices.size()
+				g.box(x,0.34,0,0.51,0.057,0.175,SLATE)
+				g.box(x,0.375,0,0.49,0.03,0.053,FRAME)
+				g.tag(shoe,g.Joint.TREAD,j/28.0)
 		for j in 4:
 			var z=(j-1.5)*d*0.234
 			g.box(x,0.78,z,0.45,0.136,d*0.219,shade,0.053,0.81)

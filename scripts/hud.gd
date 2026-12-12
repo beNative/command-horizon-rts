@@ -324,7 +324,8 @@ func modal():
 			var pixels=game.get_window().size
 			mid(570,y+102,460,"%d × %d  •  %s"%[pixels.x,pixels.y,game.renderer.trim_prefix("GPU  •  ")],14,GOLD if game.software else MUTED,MONO)
 			button("scheme",575,y+111,235,40,"Mouse   •   "+("Classic" if game.classic else "Alternate"),"Classic issues orders with left-click. Alternate uses right-click.")
-			button("back",817,y+111,208,40,"Done","",true)
+			button("detail",817,y+111,122,40,"Detail "+["Low","Auto","High"][game.detail],"Adjust how far fine scenery and model details remain visible")
+			button("back",946,y+111,79,40,"Done","",true)
 		"help":
 			label(432,278 if compact else 260,"Destroy the rival HQ. Keep yours standing.",25,GOLD)
 			var y=286 if compact else wrap_text(432,301,738,"Start with a flux plant and barracks. Select HQ to train extra haulers. Build a motor works for armor. Place supply hubs close to ore to shorten the trip. Low power slows queues and disables towers.",19,PAPER)

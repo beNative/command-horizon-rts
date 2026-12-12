@@ -1,5 +1,12 @@
 # Change history
 
+## 0.6.0 · 12 December 2026
+
+- Added animated waterfalls, shoreline shading, swaying foliage, drifting sand and worn road surfaces.
+- Added shops, parked civilian cars, utility lines, bridge lighting and rail portals in Breakwater. Area impacts collapse scenic lots. Rubble persists in saves and leaves navigation intact.
+- Animated wheels, tread links, infantry strides, suspension and helicopter tail rotors. Added hull scorch marks, biome-specific dust and more detailed wrecks.
+- Added three detail presets that change zoom thresholds independently of display resolution and anti-aliasing.
+
 ## 0.5.0 · 12 December 2026
 
 - Added seven game speeds from 0.5× to 2× in Settings and under the match clock. The selected speed persists across launches.

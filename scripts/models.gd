@@ -32,6 +32,8 @@ func model(k,team,r=1.0,distant=false,close=true):
 		"troop","lancer": soldier(k)
 		"tank","rig","siege","scout","aa": car(k)
 		"heli","jet","drone": aircraft(k)
+		"tail":
+			for i in 3: g.box(0,0,0,0.06,0.88,0.088,STEEL,0,1,Vector3(i*PI/3,0,0))
 		"rotor":
 			for i in 3: g.box(0,0,0,3.8,0.038,0.095,DARK,0,1,Vector3(0,i*PI/3,0))
 		"dish": detail.dish()
@@ -53,6 +55,12 @@ func model(k,team,r=1.0,distant=false,close=true):
 		"wreck":
 			g.box(0,0.22,0,1.6,0.46,2.1,Color("403534"),0.25,0.77)
 			g.box(0.35,0.47,0,0.85,0.45,1.2,DARK,0.1,0.89,Vector3(0.1,0.45,0.3))
+			for a in [-1,1]:
+				g.cyl(a*0.74,0.23,-0.61,0.29,0.34,RUBBER,10,1,AXLE)
+				g.cyl(a*0.92,0.23,-0.61,0.14,0.04,STEEL,8,1,AXLE)
+				g.box(a*0.67,0.54,0.42,0.15,0.22,1.13,Color("634837"),0,1,Vector3(0.3,a*0.41,a*0.64))
+			for j in 9:
+				g.box(sin(j*11.)*1.21,0.06,cos(j*5.)*1.4,0.31,0.13,0.21,STEEL.darkened(0.45),0,1,Vector3(0,j,0))
 		_: structure(k,r)
 	if k in ["hq","plant","camp","supply","factory","lab","strip","core"]:
 		architecture(team,k,r)
@@ -76,9 +84,11 @@ func soldier(k):
 	g.cyl(0,1.2,0,0.24,0.31,paint,7,0.8)
 	g.box(0,1.19,-0.17,0.34,0.12,0.12,GLASS)
 	for a in [-1,1]:
+		var leg=g.vertices.size()
 		g.box(a*0.14,0.28,a*0.08,0.19,0.56,0.2,DARK)
 		g.box(a*0.14,0.09,a*0.08-0.045,0.22,0.15,0.32,RUBBER,0.045)
 		g.box(a*0.14,0.33,a*0.08-0.105,0.17,0.15,0.06,shade,0.02)
+		g.tag(leg,Geometry.Joint.LEG,a)
 		g.box(a*0.29,1.02,0,0.2,0.17,0.29,trim,0.04,0.85)
 		g.box(a*0.29,0.94,-0.13,0.16,0.2,0.49,paint)
 	g.box(0.24,1.05,-0.4,0.15 if k=="troop" else 0.32,0.2,0.91,DARK)
@@ -95,8 +105,10 @@ func car(k):
 			for i in 7: g.box(x,0.67,i*0.36-1.08,0.49,0.13,0.3,shade)
 		for j in (5 if heavy else 3):
 			var z=lerpf(-d*0.36,d*0.36,j/(4.0 if heavy else 2.0))
+			var wheel=g.vertices.size()
 			g.cyl(x,0.34,z,0.28 if heavy else 0.35,0.49,RUBBER,9,1,AXLE)
 			g.cyl(x+a*0.25,0.34,z,0.17,0.04,STEEL,8,1,AXLE)
+			g.tag(wheel,Geometry.Joint.WHEEL,z)
 		g.box(x*0.78,0.71,-d*0.48,0.26,0.14,0.16,LAMP)
 		g.box(a*w*0.26,0.65,d*0.49,0.2,0.12,0.08,Color("d34832"),0.02)
 		g.box(a*w*0.28,0.42,d*0.5,0.19,0.1,0.16,STEEL,0.03)
@@ -183,7 +195,10 @@ func aircraft(k):
 		g.cyl(0,0.56,0,0.12,0.63,DARK)
 		g.box(0,0.16,2.21,1.2,0.08,0.32,paint,0.056)
 		g.cyl(0,0.61,2.35,0.12,0.44,LAMP,8,1,AXLE)
-		for i in 3: g.box(0.16,0.61,2.35,0.06,0.88,0.088,STEEL,0,1,Vector3(i*PI/3,0,0))
+		for a in [-1,1]:
+			g.box(a*0.492,0.074,0.36,0.035,0.43,0.69,shade,0.01)
+			g.box(a*0.514,0.149,0.36,0.025,0.21,0.55,GLASS)
+			g.box(a*0.54,-0.041,0.2,0.046,0.044,0.15,STEEL)
 	if k=="jet":
 		g.rod(Vector3(0,0,-1.22),Vector3(0,0,-2.14),0.397,paint,10,0.16)
 	else:

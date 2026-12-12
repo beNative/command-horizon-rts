@@ -2,10 +2,20 @@ extends Node3D
 const Models=preload("models.gd")
 const Landscape=preload("landscape.gd")
 const Desert=preload("../shaders/desert.gdshader")
+class Visual:
+	var body:MeshInstance3D
+	var part:Node3D
+	var tail:Node3D
+	var travel:=0.0
+	var stride:=0.0
+	var motion:=Vector4.ZERO
+
+var collapsing={}
 var models
 var tracks=preload("tracks.gd").new()
 var nodes={}
 var deposits=[]
+var sites={}
 var sim
 var mat=ShaderMaterial.new()
 var sand
@@ -20,7 +30,9 @@ const MAX_PARTICLES=450
 var spark_mesh=SphereMesh.new()
 var batches=[]
 var preview=false
+var detail=1
 var distant=false
+var dust:Color
 var close=true
 var accents=[]
 var timer=0.0
@@ -30,6 +42,7 @@ func setup(s,menu,assets):
 	models=assets.models
 	var region=s.maps[s.theater]
 	sim=s
+	dust=Color(region.soil).lightened(0.23)
 	preview=menu
 	sight=ImageTexture.create_from_image(s.fog[0])
 	mat.shader=Desert
@@ -56,6 +69,8 @@ func setup(s,menu,assets):
 	var patch=Color(region.patch)
 	sand.set_shader_parameter("patch_color",Vector3(patch.r,patch.g,patch.b))
 	sand.set_shader_parameter("farmland",region.theme=="meadow")
+	sand.set_shader_parameter("waterfall",region.theme in ["snow","tropic","autumn"])
+	sand.set_shader_parameter("arid",region.theme in ["oasis","copper"])
 	sand.set_shader_parameter("paved",region.theme=="port")
 	var course=Image.create_from_data(113,1,false,Image.FORMAT_RF,s.nav.course.to_byte_array())
 	sand.set_shader_parameter("river_profile",ImageTexture.create_from_image(course))
@@ -72,8 +87,14 @@ func setup(s,menu,assets):
 		for p in s.HQ: terrain.occupy(p,s.db.hq.r,true)
 		var meshes=land.build(terrain,s.theater,region)
 		if assets.maps.size()>=2: assets.maps.erase(assets.maps.keys().front())
-		assets.maps[s.theater]={"meshes":meshes,"fine":land.fine_meshes,"soil":ImageTexture.create_from_image(land.shade)}
+		assets.maps[s.theater]={"meshes":meshes,"sites":land.sites,"fine":land.fine_meshes,"soil":ImageTexture.create_from_image(land.shade)}
 	var cached=assets.maps[s.theater]
+	for i in cached.sites:
+		var lot=cached.sites[i]
+		var house=instance(lot[2] if sim.ruins.has(i) else lot[1])
+		house.position=lot[0]
+		house.material_override=sand
+		sites[i]=[house,lot[2]]
 	for mesh in cached.meshes:
 		instance(mesh).material_override=sand
 	for mesh in cached.fine:
@@ -127,10 +148,16 @@ func mesh_for(e):
 func spawn(e):
 	var t=sim.faction(e.side)
 	var n=instance(mesh_for(e))
+	n.material_override=mat.duplicate()
+	var state=Visual.new()
+	state.body=n
 	var rotor
 	if e.k in ["hq","radar","heli"]:
 		rotor=instance(models.model("rotor" if e.k=="heli" else "dish",t),n)
 		rotor.position.y=0.89 if e.k=="heli" else 3.2
+		if e.k=="heli":
+			state.tail=instance(models.model("tail",t),n)
+			state.tail.position=Vector3(0.16,0.61,2.35)
 	elif e.k=="plant":
 		rotor=Node3D.new()
 		n.add_child(rotor)
@@ -139,12 +166,13 @@ func spawn(e):
 		rotor=instance(models.model("ore",t),n)
 		rotor.scale=Vector3.ONE*0.32
 		rotor.position=Vector3(0,1.29,0.52)
-	nodes[e.id]=[n,rotor]
+	state.part=rotor
+	nodes[e.id]=state
 	n.rotation.y=angle(e)
 
 func display_point(e) -> Vector2:
 	if e.base or not nodes.has(e.id): return e.p
-	var p:Vector3=nodes[e.id][0].position
+	var p:Vector3=nodes[e.id].body.position
 	return Vector2(p.x,p.z)
 
 func angle(e):
@@ -206,14 +234,34 @@ func update(delta,alpha):
 	if fog_tick!=sim.sight_revision:
 		sight.update(sim.fog[0])
 		fog_tick=sim.sight_revision
+	for i in sim.ruins:
+		var lot=sites[i]
+		var house=lot[0]
+		if house.mesh==lot[1]: continue
+		var point=Vector2(house.position.x,house.position.z)
+		if not collapsing.has(i):
+			if not sim.seen(0,point): continue
+			collapsing[i]=clock
+		var progress=clampf((clock-collapsing[i])/0.65,0,1)
+		if progress<1:
+			house.scale.y=1.-progress*progress*0.93
+			house.rotation.z=progress*0.16
+			continue
+		collapsing.erase(i)
+		house.scale=Vector3.ONE
+		house.rotation.z=0
+		house.mesh=lot[1]
+		for j in 17:
+			var dir=Vector3(sin(j*2.4),1.2,cos(j*2.4))
+			burst(house.position+dir,Color("958675"),2.4,1.65,dir*1.6)
 	for i in deposits.size():
 		deposits[i].visible=sim.nav.seams[i].ore>0
 	for id in nodes.keys():
 		if not sim.entities.has(id):
-			nodes[id][0].queue_free()
+			nodes[id].body.queue_free()
 			nodes.erase(id)
 			tracks.last.erase(id)
-	var span=get_viewport().get_camera_3d().size
+	var span=get_viewport().get_camera_3d().size*[1.55,1.0,0.79][detail]
 	var was_distant=distant
 	var was_close=close
 	if span>36: close=false
@@ -226,28 +274,51 @@ func update(delta,alpha):
 		mat.set_shader_parameter("strategic",distant)
 	for e in sim.entities.values():
 		if not nodes.has(e.id): spawn(e)
-		var n=nodes[e.id][0]
-		if was_distant!=distant or was_close!=close: n.mesh=mesh_for(e)
+		var state:Visual=nodes[e.id]
+		var n=state.body
+		if was_distant!=distant or was_close!=close:
+			n.mesh=mesh_for(e)
+			n.material_override.set_shader_parameter("strategic",distant)
 		n.visible=preview or sim.visible(0,e)
 		if not n.visible:
 			tracks.last.erase(e.id)
 			continue
 		var p=e.prev.lerp(e.p,alpha) if not e.base else e.p
 		if not e.base and not e.air and e.r>0.5 and e.prev!=e.p: tracks.mark(e,p,clock,sim.nav.river_x(p.y))
+		var stride=not e.base and not e.air and e.prev!=e.p
+		if stride:
+			state.travel+=e.prev.distance_to(e.p)*delta*sim.RATE
+		if not distant:
+			state.stride=move_toward(state.stride,float(stride),delta*9)
+			var bounce=0.0
+			if state.stride>0 and e.r>0.5:
+				var surface=0.013 if sim.nav.road(p) else 0.036
+				bounce=surface*state.stride*sin(state.travel*4.3+e.id)
+			var damage=0.0 if e.build else clampf((0.72-e.hp/e.maxhp)*1.6,0,1)
+			var motion=Vector4(state.travel,state.stride,damage,bounce)
+			if motion!=state.motion:
+				n.material_override.set_shader_parameter("motion",motion)
+				state.motion=motion
 		n.position=xyz(p,3.8+0.12*sin(clock*3+e.id) if e.air else 0.066)
 		n.rotation.y=lerp_angle(n.rotation.y,angle(e),1-exp(-delta*(9.0 if e.r>0.8 else 15.0)))
 		if e.base: n.scale.y=1.0-0.91*e.build/e.duration
-		var part=nodes[e.id][1]
+		var part=state.part
 		if part:
 			match e.k:
 				"rig": part.visible=e.cargo>0
 				"plant":
 					for fan in part.get_children(): fan.rotation.y=clock*5
-				_: part.rotation.y=clock*(29 if e.k=="heli" else 1.3)
+				"heli":
+					part.rotation.y=clock*29
+					state.tail.rotation.x=clock*41
+				_: part.rotation.y=clock*1.3
 		if emit:
 			if e.hp<e.maxhp*0.48 and not e.build:
 				burst(n.position+Vector3.UP,Color("484241"),0.76,1.5,Vector3(rng.randf_range(0,1),2,0.2))
 			elif e.build or (e.p!=e.prev and e.r>0.5):
-				burst(n.position+Vector3.UP*0.25,Color("dfbd8b") if not e.air else Color("ffd051"),0.58,0.48,Vector3.UP*0.82)
+				var wake=n.basis.z*0.76 if stride else Vector3.ZERO
+				burst(n.position+Vector3.UP*0.25+wake,dust if not e.air else Color("ffd051"),0.58,0.48,Vector3.UP*0.82+wake)
+				if close and stride and not sim.nav.road(p):
+					burst(n.position+wake+n.basis.x*0.52,dust,0.48,0.65,wake+Vector3.UP*0.48)
 	if particles.size(): update_particles(delta)
 	while debris.size() and debris.front()[1]<clock: debris.pop_front()[0].queue_free()

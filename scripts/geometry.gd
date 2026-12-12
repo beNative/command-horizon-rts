@@ -5,6 +5,14 @@ var vertices:=PackedVector3Array()
 var normals:=PackedVector3Array()
 var colors:=PackedColorArray()
 
+# Optional animation channel. Mark complete facets so shared meshes stay immutable.
+var motion:=PackedVector2Array()
+enum Joint { STATIC, WHEEL, LEG, TREAD, WIND, CASCADE }
+
+func tag(start:int,joint:Joint,value:float):
+	motion.resize(vertices.size())
+	for i in range(start,vertices.size()): motion[i]=Vector2(joint,value)
+
 func tri(a:Vector3,b:Vector3,c:Vector3,tint:Color):
 	var n=(c-a).cross(b-a).normalized()
 	vertices.append(a)
@@ -51,6 +59,9 @@ func finish():
 	a[Mesh.ARRAY_VERTEX]=vertices
 	a[Mesh.ARRAY_NORMAL]=normals
 	a[Mesh.ARRAY_COLOR]=colors
+	if not motion.is_empty():
+		motion.resize(vertices.size())
+		a[Mesh.ARRAY_TEX_UV]=motion
 	var mesh=ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
 	return mesh

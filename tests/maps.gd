@@ -32,7 +32,11 @@ func _init():
 				print("ore ",seam.p)
 				valid=false
 		check(valid,title+" ore access")
-		check(Store.save_match(s,cam,path) and Store.restore(cam,path).theater==i,title+" save and restore")
+		var lot=nav.lots.front()
+		var h=nav.hills[lot]
+		s.event("impact",Vector2(h.x,h.z),0,1.0)
+		var restored=Store.restore(cam,path) if Store.save_match(s,cam,path) else null
+		check(restored and restored.theater==i and restored.ruins.has(lot),title+" save and restore")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	cam.free()
 	quit(failures)

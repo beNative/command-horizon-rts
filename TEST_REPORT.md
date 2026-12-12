@@ -1,4 +1,4 @@
-# Verification report · 0.5.0 · 12 December 2026
+# Verification report · 0.6.0 · 12 December 2026
 
 Godot 4.7.2 on Ubuntu Linux x86-64. The graphical checks used the Linux export with NVIDIA OpenGL on an RTX 5090 Laptop GPU and dummy audio. No Windows runtime was available.
 
@@ -8,7 +8,7 @@ Godot 4.7.2 on Ubuntu Linux x86-64. The graphical checks used the Linux export w
 | Save continuity | Saved at tick 451. The restored and original simulations matched after 320 additional ticks on entities, teams, shots and RNG state. |
 | Camera | 21 checks passed. The largest measured ground anchor error during scripted zoom was 0.0020 logical pixels. Panning distance agreed within 0.1 pixel at simulated update rates of 15, 30, 60 and 144 Hz. The tests also check edge ramp, corner speed, bounds, reset, drag behavior, tilt limits and a full 360° turn. |
 | Movement | 18 checks passed. All four formations stayed on navigable cells, crossed a bridge and reformed after two queued turns. Checks cover a 125-unit layout at the corner, obstacle reservations, pace, acceleration, order replacement and saved waypoints. |
-| Main scene | 95 assertions passed headlessly and in the exported Linux build at 1920 × 1080, including classic and alternate mouse behavior, all seven game speeds, pause and speed reset. The driver injects input into the game, inspects state, advances some ticks directly and stages combat and both end screens. |
+| Main scene | 102 assertions passed headlessly and in the exported Linux build at 1920 × 1080, including classic and alternate mouse behavior, all seven game speeds, pause, detail presets, animated damage and settlement resets. The driver injects input into the game, inspects state, advances some ticks directly and stages combat and both end screens. |
 | Unmodified match rules | A scripted Aegis opening beat Easy Iron at 134.5 simulated seconds. Hard Iron defeated an idle Aegis player in 91.5 seconds. Both used normal costs and HQ destruction. |
 | AI versus AI | All 24 seeded Normal matches finished inside 900 simulated seconds. Each side placed at least one supply hub. Every side completed research. |
 | Desktop exports | Linux ELF and Windows PE32+ x86-64 with embedded PCKs. Linux launched and rendered. Windows was exported and inspected by file type only. |
@@ -21,7 +21,7 @@ The Linux smoke driver injects mouse and keyboard events. It checks matching typ
 
 ## Performance
 
-A 212-unit headless benchmark measured 4.02 ms mean and 5.40 ms p95 over 240 ticks. Before the final control changes, visible 3706 × 2160 Linux windows with native rendering and 4× MSAA measured 237.4 FPS on Emberwood and 235.9 FPS on Saffron Divide. The desktop constrained the requested 4K size. Short engine throughput tests cannot establish sustained frame rates or monitor refresh rates.
+The 240-tick simulation benchmark averaged 3.15 ms per step with 4.42 ms at p95. The Linux export started each Saffron Divide run with 212 units at native resolution, Auto detail and 4× MSAA. Over 5.5 seconds the offscreen window averaged 233.5 FPS at 1920 × 1080 and 221.0 FPS at 3706 × 2160. The desktop constrained the requested 4K size. These short strategic zoom runs do not establish sustained frame rates or close-up performance.
 
 Godot reported sandbox socket-listener errors during export. Both exports completed and the exported Linux game launched successfully.
 

@@ -94,6 +94,9 @@ func run(g):
 	click(action_center("settings"))
 	await snap("scale")
 	check(g.state=="settings" and on_canvas(),"large settings fit the display")
+	for profile in [2,0,1]:
+		click(action_center("detail"))
+		check(g.world.detail==profile,"detail profile "+str(profile))
 	click(action_center("slower"))
 	check(g.game_speed==0.75,"menu game speed")
 	click(action_center("normal_speed"))
@@ -357,6 +360,7 @@ func run(g):
 	check(g.state=="end" and g.sim.winner==1,"defeat screen")
 	await mouse_checks(g)
 	await speed_checks(g)
+	await scenery_checks(g)
 	print("PLAY FAILURES ",failures)
 	g.set_process(false)
 	await g.sound.drain()
@@ -499,3 +503,49 @@ func speed_checks(g):
 	check(g.game_speed==2.0,"maximum speed")
 	g.change_speed(0)
 	check(g.game_speed==1.0,"normal speed reset")
+
+func scenery_checks(g):
+	g.theater=3
+	g.start()
+	g.set_process(false)
+	var p=Vector2(35,76)
+	var i=g.sim.nav.rock_count
+	g.sim.add("scout",0,p+Vector2(0,6))
+	g.sim.vision()
+	g.cam.zoom=12
+	g.cam.heading=-0.68
+	g.cam.tilt_target=13
+	g.cam.snap()
+	g.cam.center_at(p,true)
+	g.world.update(0,0)
+	await snap("street")
+	var house=g.world.sites[i][0]
+	var original=house.mesh
+	g.sim.event("impact",p,0,2.0)
+	g.world.update(0,0)
+	g.world.update(0.35,0)
+	check(house.scale.y<1 and house.mesh==original,"collapse progresses on the match clock")
+	g.world.update(0.35,0)
+	check(g.sim.ruins.has(i) and house.mesh!=original and g.sim.nav.terrain_blocked(p),"visible settlement becomes rubble without opening a path")
+	g.world.update(2,0)
+	await snap("rubble")
+	g.start()
+	check(g.world.sites[i][0].mesh==original,"cached village resets in a fresh match")
+	var unit=g.sim.add("tank",0,Vector2(27,82))
+	unit.prev=unit.p+Vector2(0,0.4)
+	unit.hp=unit.maxhp*0.25
+	g.world.update(0.05,0.5)
+	var state=g.world.nodes[unit.id]
+	check(is_equal_approx(state.travel,0.2) and state.motion.z>0.5,"moving damaged vehicle updates tread phase and scorch marks")
+	for shot in [[5,Vector2(56,2),"falls"],[7,Vector2(34,3),"rail"]]:
+		g.theater=shot[0]
+		g.start()
+		g.sim.add("scout",0,shot[1]+Vector2(-5,3))
+		g.sim.vision()
+		g.cam.zoom=10
+		g.cam.heading=0.1
+		g.cam.snap()
+		g.cam.center_at(shot[1],true)
+		g.hud.queue_redraw()
+		g.world.update(0,0)
+		await snap(shot[2])
