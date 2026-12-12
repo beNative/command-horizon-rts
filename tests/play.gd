@@ -19,11 +19,12 @@ func snap(key):
 		if folder=="": folder="user://"
 		app.get_viewport().get_texture().get_image().save_png(folder.path_join(key+".png"))
 
-func click(pos,index=1,release=null,shift=false,ctrl=false,double=false):
+func click(pos,index=1,release=null,shift=false,ctrl=false,double=false,alt=false):
 	var e=InputEventMouseButton.new()
 	e.position=pos
 	e.button_index=index
 	e.double_click=double
+	e.alt_pressed=alt
 	e.shift_pressed=shift
 	e.ctrl_pressed=ctrl
 	e.pressed=true
@@ -191,12 +192,15 @@ func run(g):
 	g.select([])
 	var here=cam.screen(g.sim.HQ[0])
 	var shift=Vector2(83,-42)
+	g.handle("scheme")
 	middle_drag(here,here+shift)
 	check(cam.screen(g.sim.HQ[0]).distance_to(here+shift)<0.1 and not cam.grabbed,"middle button map grab and release")
 	var angle=cam.yaw
-	middle_drag(here,here+shift,true)
-	check(angle!=cam.yaw and cam.tilt<0,"Shift middle orbit and tilt")
-	key(KEY_R)
+	g.handle("scheme")
+	middle_drag(here,here+shift)
+	check(angle!=cam.yaw and cam.tilt<0,"classic wheel drag rotates and tilts")
+	click(here,MOUSE_BUTTON_MIDDLE)
+	check(cam.heading==cam.DEFAULT_HEADING and cam.tilt_target==0,"wheel click resets camera")
 	key(KEY_EQUAL)
 	key(KEY_Q,false,true)
 	key(KEY_PAGEDOWN)
@@ -398,6 +402,21 @@ func mouse_checks(g):
 	var p=cam.screen(c.p,0.8)
 	click(p-Vector2(10,10),1,p+Vector2(10,10),true)
 	check(g.chosen==[a.id,b.id,c.id],"Shift-drag extends the selection")
+	key(KEY_A)
+	check(g.mode=="advance","A arms attack move")
+	key(KEY_A)
+	check(g.mode=="","A toggles targeting off")
+	key(KEY_F,true)
+	click(empty)
+	check((a.goal-b.goal).is_equal_approx(a.p-b.p),"Ctrl F holds relative positions")
+	key(KEY_F,true)
+	key(KEY_S)
+	check(not g.locked_offsets and a.mode=="idle","release formation and stop")
+	click(empty)
+	click(cam.screen(Vector2(50,60)),1,null,false,false,false,true)
+	check(a.waypoints.size()==1,"Alt-click appends waypoint")
+	click(empty,1,null,false,true)
+	check(a.mode=="force" and a.target==0,"Ctrl-click targets empty ground")
 	click(enemy)
 	check(a.mode=="attack" and a.target==foe.id,"classic left-click on visible rival")
 	key(KEY_M)
@@ -428,8 +447,28 @@ func mouse_checks(g):
 	g.handle("scheme")
 	cam.center_at(s.HQ[0],true)
 	g.select([1])
+	g.hud.queue_redraw()
+	await snap("rally")
+	click(action_center("rally"))
+	check(g.mode=="rally","production rally button")
 	click(cam.screen(Vector2(34,84)))
 	check(s.entities[1].rally.distance_to(Vector2(34,84))<0.05,"classic rally point")
 	g.select([2])
 	click(cam.screen(s.nav.seams[0].p))
 	check(s.entities[2].mode=="mine" and s.entities[2].seam==0,"classic ore assignment")
+	g.select([a.id])
+	var goal=a.goal
+	click(g.hud.map_rect().get_center(),2)
+	check(g.chosen==[a.id] and a.goal==goal and cam.focus.distance_to(Vector2(56,56))<0.01,"right radar jump preserves orders and selection")
+	g.select([1])
+	var hq=s.entities[1]
+	s.enqueue(hq,"rig")
+	s.enqueue(hq,"rig")
+	hq.work=3
+	g.hud.queue_redraw()
+	await snap("queue")
+	var cash=s.teams[0].cash
+	click(action_center("refund-1"))
+	check(hq.work==3 and hq.queue.size()==1 and s.teams[0].cash>cash,"remove queued item without resetting production")
+	click(action_center("refund-0"))
+	check(hq.work==0 and hq.queue.is_empty(),"cancel active production")

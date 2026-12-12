@@ -2,7 +2,7 @@
 
 A single-player, 3D base-building RTS for Windows and Linux. Win by destroying the opposing command HQ. You lose when yours falls.
 
-Classic controls use left-click to select and give orders. Right-click cancels or deselects. Hold the right button and drag for rapid scrolling. Switch to **Settings → Mouse → Alternate** for right-click orders and WASD camera controls.
+Classic controls use left-click to select and give orders. Right-click cancels or deselects. Right-click the minimap to look elsewhere while keeping the current orders. Hold the right button and drag for rapid scrolling. Switch to **Settings → Mouse → Alternate** for right-click orders and WASD camera controls.
 
 ## Launch
 
@@ -29,7 +29,7 @@ Press **Ctrl + plus** or **Ctrl + minus** to change the interface size from any 
 
 1. Leave Aegis, Saffron Divide and Easy selected. Click **Deploy**. The bottom-left map marks your HQ in the southwest and your rival in the northeast. Green dots are ore.
 2. Place a flux plant and barracks on clear ground near HQ. Press **H**, then **Z** twice to queue two extra haulers. They automatically collect ore. The economy display totals deliveries in the last 60 seconds.
-3. Press **B** and build a motor works after the plant comes online. Select the barracks or motor works to queue units. Left-click a staging point with the building selected. Orders can hold six items. Undo refunds the last item.
+3. Press **B** and build a motor works after the plant comes online. Select the barracks or motor works to queue units. Left-click a staging point with the building selected. The Rally point button also starts destination targeting. Queues hold six items. Click an individual entry for a refund.
 4. Place a supply hub near ore. It includes a hauler. Select a hauler and left-click another seam to reassign it. Build a field lab for upgrades and Tremor production. Watch power demand. A shortfall disables watchtowers, reduces radar range and slows production and research to 25%.
 5. Cover the approach with a watchtower. Combine Rangers with Bastions, add Lancers against armor and Kites against aircraft. Keep a scout ahead of your Tremors to see distant targets. Press **Tab**, then **F** and left-click the red HQ square on the minimap to advance and engage.
 
@@ -49,7 +49,7 @@ Save a view with **Ctrl + F6**, **Ctrl + F7** or **Ctrl + F8**. Press the corres
 
 Use **Zoom**, **Rotate** and **Tilt** at the top right of the menu to inspect the base. Drag with the middle button to orbit it. The preview stops moving automatically when you take control.
 
-After deploying, those buttons sit above the minimap. The wheel zooms toward the ground under your pointer, from **0.42×** to **6.4×**. The + and − keys zoom around the center. Drag with the middle button to pan. Hold Shift or Alt before pressing the middle button to orbit horizontally and tilt vertically. Press **R** or click **Reset** to restore the starting zoom, heading and tilt at your current position.
+After deploying, those buttons sit above the minimap. The wheel zooms toward the ground under your pointer, from **0.42×** to **6.4×**. The + and − keys zoom around the center. In Classic, drag the wheel to orbit and tilt. Click it to reset the view. In Alternate, middle-drag pans and Shift + middle-drag orbits. Press **R** or click **Reset** to restore the starting zoom, heading and tilt at your current position.
 
 The camera keeps its center inside the battlefield. Zooming out raises the lowest available viewing angle so you can still see the ground. Keyboard panning accelerates and brakes smoothly. Hold Shift for fast travel. Edge scrolling ramps up over the outer 24 logical pixels. Settings lets you adjust pan speed, pan response and zoom sensitivity separately and turn edge scrolling off. Touchpads can send scroll or pinch gestures when supported by the operating system.
 
@@ -67,8 +67,11 @@ The camera keeps its center inside the battlefield. Zooming out raises the lowes
 | X, Tab, B, Z | Stop, select army, build, queue first production card |
 | Ctrl + 0–9, then 0–9 | Store, recall, repeat to center |
 | Alt + WASD, arrows, screen edges | Pan. Hold Shift for faster travel |
-| Middle drag | Grab the map |
-| Shift or Alt + middle drag | Rotate and tilt |
+| Wheel click / drag | Reset view / rotate and tilt |
+| Alt + left click | Append a waypoint |
+| Ctrl + left click | Force fire at a location or unit, including friendlies |
+| Ctrl + F | Lock or release the current relative positions |
+| A, S | Toggle attack-move targeting, stop |
 | Wheel, + or − | Zoom at pointer or screen center |
 | Alt + Q / E, Shift + wheel | Rotate around the center |
 | Page Up / Page Down, Ctrl + wheel | Raise or lower the view |
@@ -76,7 +79,7 @@ The camera keeps its center inside the battlefield. Zooming out raises the lowes
 | Ctrl + F6–F8, F6–F8 | Store or recall a camera view |
 | R | Reset zoom, heading and tilt |
 | Ctrl + plus / minus, Ctrl + Home | Adjust the interface scale or restore 100% |
-| Minimap click or drag | Move camera. Right-click orders a move |
+| Minimap click or drag | Move camera. Right-click jumps without issuing an order in Classic |
 | H, Space | Select and center HQ, center current selection |
 | Shift + place | Repeat construction while funds allow |
 | F1, F3, F11 | Field manual, performance overlay, fullscreen |

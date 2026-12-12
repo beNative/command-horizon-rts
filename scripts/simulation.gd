@@ -152,10 +152,11 @@ func enqueue(b,k):
 	teams[b.side].pending[k]=true
 	return true
 
-func cancel(b):
-	if b.queue.is_empty(): return
-	teams[b.side].cash+=price(b.queue.pop_back(),b.side)
-	if b.queue.is_empty(): b.work=0
+func cancel(b,index=-1):
+	if index==-1: index=b.queue.size()-1
+	if index<0 or index>=b.queue.size(): return
+	teams[b.side].cash+=price(b.queue.pop_at(index),b.side)
+	if index==0: b.work=0
 	refresh()
 
 func sell(b):
@@ -190,7 +191,7 @@ func order(ids,mode,p,target=0,shape="",append=false):
 	var goals={}
 	var cruise=0.0
 	var arrival=Vector2.ZERO
-	if shape in Formation.SHAPES and mode in ["move","advance","guard","patrol"]:
+	if (shape is Dictionary or shape in Formation.SHAPES) and mode in ["move","advance","guard","patrol"]:
 		var plan=Formation.layout(units,p,shape,append)
 		goals=Formation.assign(nav,units,plan,append)
 		if units.size()>1:
@@ -201,6 +202,7 @@ func order(ids,mode,p,target=0,shape="",append=false):
 	for i in units.size():
 		var e=units[i]
 		var goal=goals.get(e.id)
+		if mode=="force": goal=p
 		if goal==null:
 			var offset=Vector2(i%width-(width-1)*0.5,floori(i/float(width))-(ceili(units.size()/float(width))-1)*0.5)*2.1
 			goal=(p+offset).clamp(Vector2.ONE,Vector2.ONE*111)
@@ -293,6 +295,17 @@ func act(e):
 		return
 	if e.mode=="mine" and e.k=="rig":
 		economy.collect(self,e)
+		return
+	if e.mode=="force":
+		var v=entities.get(e.target,{})
+		if e.target and (not v or not visible(e.side,v)):
+			e.mode="idle"
+			e.target=0
+			return
+		if v: e.goal=v.p
+		if e.p.distance_to(e.goal)<=db[e.k].range+v.get("r",0.0):
+			combat.fire(self,e,e.goal,e.target,alt(v) if v else 0.1)
+		else: walk(e,e.goal)
 		return
 	if e.mode!="move" and e.k!="rig" and combat.engage(self,e): return
 	if e.mode in ["idle","hold"]: return

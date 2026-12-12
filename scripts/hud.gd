@@ -326,6 +326,8 @@ func modal():
 			var rows=[["WASD / arrows","Pan   •   Shift boosts speed   •   Q / E rotate"],["Middle drag","Pan   •   Shift + middle drag rotates and tilts"],["Wheel / + / −","Zoom   •   Shift + wheel rotates   •   Page Up / Down tilts"],["Click or drag","Select   •   Shift adds   •   double-click for same type"],["Right-click","Move, attack, assign ore or set a production rally"],["Shift + click","Queue moves   •   L cycles formations   •   C follows"],["Ctrl + / −","Resize interface   •   Ctrl + Home resets to 100%"],["V / F6–F8","Switch lens   •   Ctrl + F6–F8 saves a view   •   F6–F8 recalls"],["F / M / G / T","Attack-move, move, guard or patrol, then click"],["X / Tab / B","Stop, select army or open construction"],["Ctrl + number","Set group   •   number recalls   •   press twice to focus"],["H / Space / Z","HQ, center (twice to fit) or queue first item"],["R / F5 / F9","Reset view, save or load   •   Esc pauses   •   F3 stats"]]
 			if game.classic:
 				rows[0]=["Arrows / edges","Pan   •   Alt + Q / E rotate   •   Shift boosts speed"]
+				rows[1]=["Wheel button","Drag to rotate and tilt   •   click to reset view"]
+				rows[5]=["Alt / Ctrl + click","Queue a waypoint / force fire, including friendly targets"]
 				rows[3]=["Left click / drag","Select or order   •   Shift toggles   •   double-click matches"]
 				rows[4]=["Right click / drag","Cancel or deselect   •   drag for rapid scrolling"]
 				rows[9]=["Q / W / E","Army / aircraft / same types   •   twice for whole map"]
@@ -488,11 +490,11 @@ func deck():
 			bar(272,858,status-40,8,1.0-float(obj.build)/obj.duration,GOLD)
 		elif obj.queue.size():
 			var k=obj.queue[0]
-			var nameplate=s.db[k].name+"   +"+str(obj.queue.size()-1)
-			if team.pop>=s.rules.max_units and not s.db[k].has("tech"): nameplate="Unit limit reached"
-			label(272,832,nameplate,16,GOLD)
-			bar(272,856,status-126,8,float(obj.work)/s.duration(k,0),GOLD)
-			button("cancel",status+159,841,79,33,"Undo","Cancel last item and refund")
+			var pitch=(status-40)/6.0
+			for i in obj.queue.size():
+				var entry=obj.queue[i]
+				button("refund-"+str(i),272+i*pitch,810,pitch-2,33,s.db[entry].name.left(2),"Cancel "+s.db[entry].name+"   •   Refund $"+str(s.price(entry,0)),i==0)
+			bar(272,856,status-40,8,float(obj.work)/s.duration(k,0),GOLD)
 		elif obj.base:
 			label(272,836,"Repairing" if obj.repair else ("Offline" if obj.k=="turret" and team.low else "Operational"),18,MINT)
 			label(272,865,("LEFT-CLICK  /  RALLY" if game.classic else "RIGHT-CLICK  /  RALLY") if s.db[obj.k].has("make") else "GRID   %d"%s.db[obj.k].power,16,MUTED,MONO)
@@ -525,6 +527,7 @@ func deck():
 		if not obj.build:
 			for k in s.db[obj.k].get("make",[]):
 				if not s.db[k].has("only") or s.db[k].only==team.f: list.append(k)
+			if s.db[obj.k].has("make"): list.append("rally")
 			list.append("repair")
 			if obj.k=="supply" and team.f==2: list.append("relocate")
 		if obj.k!="hq": list.append("sell")
@@ -541,7 +544,7 @@ func deck():
 func formation_card(shape,x,y,w,h):
 	var r=Rect2(x,y,w,h)
 	var hot=r.has_point(mouse)
-	var active=shape==game.formation
+	var active=not game.locked_offsets and shape==game.formation
 	var c=GOLD if active else (MINT if hot else MUTED)
 	draw_rect(r,Color("3d3829") if active else TILE)
 	draw_rect(r,c if hot or active else EDGE,false,1.5)
@@ -575,7 +578,7 @@ func card(k,x,y,obj,w,h):
 		if d.has("power") and d.power<0: tip+="    "+str(ceili(-d.power*s.faction(0).power))+" power"
 		if reason: tip=reason+"  •  "+tip
 	else:
-		var commands={"move":["Move","M","Move without engaging"],"advance":["Attack-move","F","Advance and engage contacts"],"guard":["Guard","G","Defend a chosen location"],"patrol":["Patrol","T","Walk between here and a chosen point"],"stop":["Stop","X","Cancel current order"],"hold":["Hold","•","Stay here and fire at nearby enemies"],"repair":["Repair","ON" if obj.get("repair") else "OFF","Restore 8 HP per 2 credits"],"sell":["Demolish","+80%" if obj.get("build") else "+50%","Remove structure and salvage credits"],"relocate":["Relocate","FREE","Move this hub to another valid site"]}
+		var commands={"rally":["Rally point","FLAG","Click a destination for new units"],"move":["Move","M","Move without engaging"],"advance":["Attack-move","F","Advance and engage contacts"],"guard":["Guard","G","Defend a chosen location"],"patrol":["Patrol","T","Walk between here and a chosen point"],"stop":["Stop","X","Cancel current order"],"hold":["Hold","•","Stay here and fire at nearby enemies"],"repair":["Repair","ON" if obj.get("repair") else "OFF","Restore 8 HP per 2 credits"],"sell":["Demolish","+80%" if obj.get("build") else "+50%","Remove structure and salvage credits"],"relocate":["Relocate","FREE","Move this hub to another valid site"]}
 		title=commands[k][0]
 		cost=commands[k][1]
 		tip=commands[k][2]
@@ -654,8 +657,8 @@ func routes():
 			draw_circle(dest,2.5,MINT)
 	if not game.mode or not playfield(game.mouse) or cam.grabbed: return
 	var units=game.chosen.map(func(id):return s.entities[id])
-	var append=Input.is_key_pressed(KEY_SHIFT) and game.mode in ["move","advance"]
-	var plan=s.Formation.layout(units,cam.ground(game.mouse).clamp(Vector2.ONE,Vector2.ONE*111),game.formation,append)
+	var append=(Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_ALT)) and game.mode in ["move","advance"]
+	var plan=s.Formation.layout(units,cam.ground(game.mouse).clamp(Vector2.ONE,Vector2.ONE*111),game.locked_offsets if game.locked_offsets else game.formation,append)
 	var goals=s.Formation.assign(s.nav,units,plan,append,s)
 	for slot in goals.values():
 		if cam.is_position_behind(Vector3(slot.x,0,slot.y)): continue
@@ -717,6 +720,11 @@ func overlay():
 			if e.base and e.rally!=Vector2.ZERO:
 				line(project_ui(e.p),project_ui(e.rally),MINT,1.5)
 				ring(e.rally,0.9,MINT)
+		if chosen:
+			for number in game.groups:
+				if game.groups[number].has(e.id):
+					label(p.x-10,p.y-12,str(number-KEY_0),17,GOLD,MONO)
+					break
 		if chosen or e.hp<e.maxhp*0.999 or (e.side and cam.size<39) or e.build:
 			var w=82 if e.base else (24 if cam.size>=39 else 37)
 			bar(p.x-w/2,p.y-7,w,6,float(e.hp)/e.maxhp,RED if e.side else MINT)
@@ -752,13 +760,15 @@ func overlay():
 	elif game.mode:
 		var y=dock_origin().y+dock_top()-51
 		box((vw-384)*0.5,y,384,31,INK)
-		mid((vw-384)*0.5,y+22,384,("ATTACK-MOVE" if game.mode=="advance" else game.mode.to_upper())+"   /   "+game.formation+"   •   Choose destination",17,GOLD)
+		mid((vw-384)*0.5,y+22,384,("ATTACK-MOVE" if game.mode=="advance" else game.mode.to_upper())+"   /   "+("Locked" if game.locked_offsets else game.formation)+"   •   Choose destination",17,GOLD)
 	else:
 		for seam in s.nav.seams:
 			if seam.p.distance_to(pos)<2.7 and s.seen(0,seam.p): hover="Ore seam    "+str(seam.ore)+" remaining"
 		var target=game.pick(game.mouse)
 		var unit=game.selected()
-		if target and not target.side:
+		if game.classic and unit and not unit.base and Input.is_key_pressed(KEY_CTRL):
+			pointer_badge("attack",RED)
+		elif target and not target.side:
 			pointer_badge("select",MINT)
 		elif target:
 			hover=s.db[target.k].name+"    /    "+str(ceili(target.hp))+" HP"

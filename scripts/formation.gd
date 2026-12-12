@@ -38,7 +38,7 @@ static func start(e,append:bool):
 		return e.goal if e.waypoints.is_empty() else e.waypoints.back().goal
 	return e.p
 
-static func layout(units:Array,p:Vector2,shape:String,append:bool):
+static func layout(units:Array,p:Vector2,shape,append:bool):
 	var center=Vector2.ZERO
 	var spacing=1.35
 	for e in units:
@@ -48,18 +48,21 @@ static func layout(units:Array,p:Vector2,shape:String,append:bool):
 	var forward=center.direction_to(p)
 	if forward.is_zero_approx(): forward=Vector2.UP
 	var lateral=Vector2(-forward.y,forward.x)
-	var slots=offsets(units.size(),shape,spacing)
+	var locked=shape is Dictionary
+	var slots=PackedVector2Array() if locked else offsets(units.size(),shape,spacing)
+	if locked:
+		for e in units: slots.append(shape[e.id])
 	var lo=Vector2.ZERO
 	var hi=Vector2.ZERO
 	for i in slots.size():
 		var v=slots[i]
-		slots[i]=lateral*v.x-forward*v.y
+		if not locked: slots[i]=lateral*v.x-forward*v.y
 		lo=lo.min(slots[i])
 		hi=hi.max(slots[i])
 	# Shift the entire group inward at the map edge.
 	var pivot=p.clamp(Vector2.ONE-lo,Vector2.ONE*111-hi)
 	for i in slots.size(): slots[i]+=pivot
-	return {"slots":slots,"center":center,"pivot":pivot,"forward":forward,"gap":spacing*0.91}
+	return {"locked":locked,"slots":slots,"center":center,"pivot":pivot,"forward":forward,"gap":spacing*0.91}
 
 # Match relative positions rather than selection order. Reserve legal cells
 # once for the group so blocked slots don't all collapse onto one point.
@@ -67,7 +70,7 @@ static func assign(nav,units:Array,plan,append:bool,preview=null):
 	var remaining=units.duplicate()
 	# The preview only needs positions. Matching individuals affects the
 	# set of slots only when mixing ground units and aircraft.
-	var match_units=preview==null or units.any(func(e):return e.air)!=units.all(func(e):return e.air)
+	var match_units=not plan.locked and (preview==null or units.any(func(e):return e.air)!=units.all(func(e):return e.air))
 	var reserved={}
 	var goals={}
 	var blocked=[]

@@ -32,13 +32,18 @@ func engage(s,e):
 		v=find_target(s,e)
 		e.lock=v.get("id",0)
 	if v.is_empty(): return false
-	e.facing=e.p.direction_to(v.p)
+	return fire(s,e,v.p,v.id,s.alt(v))
+
+func fire(s,e,point,target,height):
+	var d=s.db[e.k]
+	var t=s.teams[e.side]
+	e.facing=e.p.direction_to(point)
 	if e.cool>0: return true
-	var flight=maxi(1,ceili(e.p.distance_to(v.p)/(1.1 if d.type=="arc" else 3.5)))
+	var flight=maxi(1,ceili(e.p.distance_to(point)/(1.1 if d.type=="arc" else 3.5)))
 	var damage=d.damage*(1.2 if t.tech.has("focus") else 1.0)*(1+0.1*mini(3,e.kills))
 	damage*=s.faction(e.side).damage
 	if (t.f==0 and e.air) or (t.f==1 and e.k=="siege"): damage*=1.21
-	s.shots.append({"source":e.id,"side":e.side,"target":v.id,"start":e.p,"end":v.p,"kind":d.type,"power":damage,"left":flight,"total":flight,"aoe":d.get("splash",0),"alt":s.alt(e),"high":s.alt(v)})
+	s.shots.append({"source":e.id,"side":e.side,"target":target,"start":e.p,"end":point,"kind":d.type,"power":damage,"left":flight,"total":flight,"aoe":d.get("splash",0),"alt":s.alt(e),"high":height,"forced":e.mode=="force"})
 	e.cool=d.rate
 	e.fired=s.tick
 	s.event("fire",e.p,e.side,d.type)
@@ -55,9 +60,14 @@ func resolve(s):
 		s.event("impact",shot.end,shot.side,shot.aoe)
 		if shot.aoe:
 			for u in s.near(shot.end,shot.aoe+3):
-				if u.side!=shot.side and not u.air and u.p.distance_to(shot.end)<shot.aoe+u.r:
+				if (shot.get("forced",false) or u.side!=shot.side) and not u.air and u.p.distance_to(shot.end)<shot.aoe+u.r:
 					hit(s,u,shot)
 		elif not v.is_empty(): hit(s,v,shot)
+		elif shot.target==0:
+			for u in s.near(shot.end,4):
+				if not u.air and u.p.distance_to(shot.end)<=u.r:
+					hit(s,u,shot)
+					break
 
 func hit(s,v,shot):
 	if v.hp<=0: return

@@ -19,8 +19,15 @@ var difficulty=0
 var chosen=[]
 var groups={}
 var formation="Box"
+var locked_offsets={}
 var last_focus=-2.0
 var classic=true
+var wheel_origin=null
+var wheel_moved=false
+var drag_alt=false
+var drag_ctrl=false
+var drag_shift=false
+var box_started=false
 var rapid_origin=null
 var scrolling=false
 var selection_key=0
@@ -198,6 +205,7 @@ func switch(s,scene):
 	cam.snap()
 	chosen=[]
 	groups={}
+	locked_offsets.clear()
 	formation="Box"
 	last_focus=-2.0
 	notes=[]
@@ -242,6 +250,7 @@ func selected():
 func select(ids):
 	clear_mode()
 	if ids!=chosen:
+		locked_offsets.clear()
 		cam.following=false
 		cam.target_lift=0.0
 		last_focus=-2.0
@@ -305,13 +314,17 @@ func select_types(types,whole,append=false,air_only=false):
 		ids.append(u.id)
 	if ids: merge_selection(ids,append)
 
-func finish_drag(end,append,double):
+func finish_drag(end,append,double,waypoint=false,force=false):
 	var start=drag
-	if start.distance_to(end)>=maxf(3.0,5.0*ui_scale):
+	if box_started or start.distance_to(end)>=maxf(3.0,5.0*ui_scale):
 		merge_selection(box_members(end),append)
 	elif hud.playfield(end) and get_viewport().get_visible_rect().has_point(end):
 		var obj=pick(end)
-		if obj and obj.side==0:
+		if classic and force and chosen and not selected().base:
+			force_order(cam.ground(end),obj)
+		elif classic and waypoint and chosen and not selected().base:
+			command(cam.ground(end),{},true)
+		elif obj and obj.side==0:
 			if double: select_types([obj.k],false,append)
 			elif append and chosen.has(obj.id):
 				var ids=chosen.duplicate()
@@ -324,6 +337,15 @@ func finish_drag(end,append,double):
 			elif not append: select([])
 		elif not append: select([])
 	drag=null
+
+func force_order(point,obj):
+	point=point.clamp(Vector2.ONE,Vector2.ONE*111)
+	var ids=chosen.filter(func(id):return sim.db[sim.entities[id].k].has("damage"))
+	if not ids: return
+	sim.order(ids,"force",obj.get("p",point),obj.get("id",0))
+	markers.append([obj.get("p",point),display_time,"attack"])
+	sound.play("voices/attack")
+	clear_mode()
 
 func rapid_scroll(dt):
 	var delta=mouse-rapid_origin
@@ -338,7 +360,7 @@ func command(point,enemy={},append=false):
 		notify("Select mobile units or a production building")
 		return
 	var target=0
-	if not enemy.is_empty():
+	if not enemy.is_empty() and not selected().base:
 		what="attack"
 		target=enemy.id
 	if enemy.is_empty() and selected().k=="rig":
@@ -349,7 +371,7 @@ func command(point,enemy={},append=false):
 				break
 	if what=="mine":
 		sim.order(chosen.filter(func(id):return sim.entities[id].k=="rig"),what,point,target)
-	else: sim.order(chosen,what,point,target,formation,append)
+	else: sim.order(chosen,what,point,target,locked_offsets if locked_offsets else formation,append)
 	sound.play("voices/attack" if what in ["attack","advance"] else "voices/move")
 	markers.append([point,display_time,what])
 	clear_mode()
@@ -378,6 +400,7 @@ func handle(key):
 	if obj.is_empty() and key in ["sell","repair","relocate","cancel","guard","advance","hold","move","patrol","stop"]: return
 	sound.play("ui/click")
 	if key in Sim.Formation.SHAPES:
+		locked_offsets.clear()
 		formation=key
 		return
 	match key:
@@ -465,14 +488,16 @@ func handle(key):
 		"stop","hold":
 			clear_mode()
 			sim.order(chosen,"idle" if key=="stop" else "hold",Vector2.ZERO)
-		"move","advance","guard","patrol":
+		"rally","move","advance","guard","patrol":
 			clear_mode()
 			mode=key
 		"relocate":
 			relocation=obj.id
 			blueprint="supply"
 		_:
-			if key.begins_with("map-") and state=="atlas":
+			if key.begins_with("refund-") and obj.get("base",false):
+				sim.cancel(obj,int(key.trim_prefix("refund-")))
+			elif key.begins_with("map-") and state=="atlas":
 				theater=int(key.trim_prefix("map-"))
 				lobby()
 			elif key.begins_with("option"):
@@ -519,6 +544,23 @@ func keyboard(e):
 				if mode or blueprint: clear_mode()
 				else: handle("pause")
 		return
+	if state=="play" and classic and not e.alt_pressed and chosen and not selected().base:
+		if k==KEY_A:
+			if mode=="advance": clear_mode()
+			else: handle("advance")
+			return
+		if k==KEY_S:
+			handle("stop")
+			return
+		if k==KEY_F and e.ctrl_pressed:
+			if locked_offsets: locked_offsets.clear()
+			else:
+				var pivot=Vector2.ZERO
+				for id in chosen: pivot+=sim.entities[id].p
+				pivot/=chosen.size()
+				for id in chosen: locked_offsets[id]=sim.entities[id].p-pivot
+			notify("Formation locked" if locked_offsets else "Formation released")
+			return
 	if state=="play" and classic and not e.alt_pressed and k in [KEY_Q,KEY_W,KEY_E]:
 		var whole=selection_key==k and display_time-selection_time<0.42
 		selection_key=k
@@ -569,6 +611,7 @@ func keyboard(e):
 		KEY_C: handle("follow")
 		KEY_L:
 			if not chosen.is_empty() and not selected().base:
+				locked_offsets.clear()
 				formation=Sim.Formation.SHAPES[(Sim.Formation.SHAPES.find(formation)+1)%4]
 				selection_menu="commands"
 		KEY_TAB: handle("army")
@@ -610,9 +653,14 @@ func _input(e):
 				cam.stop_motion()
 				Input.set_default_cursor_shape(Input.CURSOR_MOVE)
 			return
+		if drag!=null and mouse.distance_to(drag)>=maxf(3.0,5.0*ui_scale): box_started=true
 		if map_drag: cam.center_at(hud.map_world(mouse),true)
 		if cam.grabbed:
-			if e.button_mask&MOUSE_BUTTON_MASK_MIDDLE: cam.drag_to(mouse)
+			if e.button_mask&MOUSE_BUTTON_MASK_MIDDLE:
+				if wheel_origin!=null and not wheel_moved:
+					wheel_moved=mouse.distance_to(wheel_origin)>maxf(3.0,4*ui_scale)
+					if not wheel_moved: return
+				cam.drag_to(mouse)
 			else: cancel_drag()
 		return
 	if rapid_origin!=null:
@@ -625,17 +673,22 @@ func _input(e):
 		return
 	if e.button_index==MOUSE_BUTTON_MIDDLE:
 		if not e.pressed:
+			var reset=cam.grabbed and wheel_origin!=null and not wheel_moved
+			wheel_origin=null
 			cam.end_drag()
+			if reset: camera_action("view_reset")
 			Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 		elif drag==null and not map_drag and hud.camera_area(mouse):
 			preview_auto=false
-			cam.begin_drag(mouse,state=="menu" or e.shift_pressed or e.alt_pressed)
+			wheel_origin=mouse if classic and state=="play" else null
+			wheel_moved=false
+			cam.begin_drag(mouse,state=="menu" or classic or e.shift_pressed or e.alt_pressed)
 			Input.set_default_cursor_shape(Input.CURSOR_MOVE if cam.rotating else Input.CURSOR_DRAG)
 		return
 	if cam.grabbed: return
 	if not e.pressed:
 		if e.button_index==MOUSE_BUTTON_LEFT:
-			if drag!=null and state=="play": finish_drag(mouse,e.shift_pressed,hud.double_click)
+			if drag!=null and state=="play": finish_drag(mouse,drag_shift or e.shift_pressed,hud.double_click,drag_alt or e.alt_pressed,drag_ctrl or e.ctrl_pressed)
 			map_drag=false
 		return
 	var left=e.button_index==MOUSE_BUTTON_LEFT
@@ -658,7 +711,10 @@ func _input(e):
 			else: cam.zoom_at(mouse,steps)
 		return
 	if state!="play": return
-	if right and classic and (not hud.map_rect().has_point(mouse) or mode or blueprint):
+	if right and classic and hud.map_rect().has_point(mouse) and not mode and not blueprint:
+		cam.center_at(hud.map_world(mouse),true)
+		return
+	if right and classic:
 		drag=null
 		map_drag=false
 		rapid_origin=mouse
@@ -670,7 +726,7 @@ func _input(e):
 		if left and not mode:
 			map_drag=true
 			cam.center_at(hud.map_world(mouse),true)
-		elif right or left: command(hud.map_world(mouse),{},e.shift_pressed)
+		elif right or left: command(hud.map_world(mouse),{},e.shift_pressed or e.alt_pressed)
 		return
 	if not hud.playfield(mouse): return
 	var p=cam.ground(mouse)
@@ -682,10 +738,14 @@ func _input(e):
 		elif not sim.build(blueprint,0,p,relocation).is_empty():
 			sound.play("effects/build")
 			if not e.shift_pressed or relocation: clear_mode()
-	elif right or (left and mode): command(p,pick(mouse,1),e.shift_pressed)
+	elif right or (left and mode): command(p,pick(mouse,1),e.shift_pressed or e.alt_pressed)
 	elif left:
 		cam.stop_motion()
 		drag=mouse
+		box_started=false
+		drag_alt=e.alt_pressed
+		drag_ctrl=e.ctrl_pressed
+		drag_shift=e.shift_pressed
 		hud.double_click=e.double_click
 
 func events():
@@ -757,6 +817,7 @@ func _process(dt):
 	hud.queue_redraw()
 
 func cancel_drag():
+	wheel_origin=null
 	drag=null
 	rapid_origin=null
 	scrolling=false
