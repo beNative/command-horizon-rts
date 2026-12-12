@@ -6,6 +6,13 @@ class Visual:
 	var body:MeshInstance3D
 	var part:Node3D
 	var tail:Node3D
+	var scaffold:Node3D
+	var crane:Node3D
+	var door:Node3D
+	var belt:Node3D
+	var parcel:Node3D
+	var upgrade:Node3D
+	var powered=true
 	var travel:=0.0
 	var stride:=0.0
 	var motion:=Vector4.ZERO
@@ -21,6 +28,8 @@ var mat=ShaderMaterial.new()
 var sand
 var ghost
 var sun=DirectionalLight3D.new()
+var climate=preload("climate.gd").new()
+var lamps=[]
 var sight
 var clock=0.0
 var fog_tick=-1
@@ -66,6 +75,18 @@ func setup(s,menu,assets):
 	sun.light_color=Color(region.sun)
 	sun.rotation_degrees.y=-39+13*(s.theater%5)
 	if region.theme=="snow": sun.light_energy=0.43
+	add_child(climate)
+	climate.setup(region,env.environment,sun)
+	# Bound the cost of real lights even when the entire army is on screen.
+	for i in 4:
+		var lamp=SpotLight3D.new()
+		lamp.visible=false
+		lamp.light_color=Color("ffdfaa")
+		lamp.spot_range=9
+		lamp.spot_angle=28
+		lamp.spot_attenuation=1.6
+		add_child(lamp)
+		lamps.append(lamp)
 	var patch=Color(region.patch)
 	sand.set_shader_parameter("patch_color",Vector3(patch.r,patch.g,patch.b))
 	sand.set_shader_parameter("farmland",region.theme=="meadow")
@@ -166,6 +187,19 @@ func spawn(e):
 		rotor=instance(models.model("ore",t),n)
 		rotor.scale=Vector3.ONE*0.32
 		rotor.position=Vector3(0,1.29,0.52)
+	if e.build:
+		state.scaffold=instance(models.model("scaffold",t),n)
+		state.scaffold.scale=Vector3(e.r,1,e.r)
+		state.crane=instance(models.model("jib",t),n)
+		state.crane.position=Vector3(-.92*e.r,4.92,-.92*e.r)
+	if e.k=="factory":
+		state.door=instance(models.model("shutter",t),n)
+		state.door.position=Vector3(0,2.38,2.17)
+	if e.k=="supply":
+		state.belt=instance(models.model("belt",t),n)
+		state.belt.position=Vector3(0,1.29,1.57)
+		state.parcel=instance(models.model("parcel",t),state.belt)
+		state.parcel.position.y=.24
 	state.part=rotor
 	nodes[e.id]=state
 	n.rotation.y=angle(e)
@@ -224,8 +258,27 @@ func effect(ev):
 			burst(p,Color("ffe994"),0.9,0.21,Vector3.UP,true)
 			if ev[0]=="impact": burst(p,Color("785749"),1.1,0.5,Vector3.UP*2)
 
+func build_phase(e):
+	var progress=1.-float(e.build)/e.duration
+	return "Foundation" if progress<.25 else ("Frame" if progress<.66 else "Fitting out")
+
+func light_unit(light,e,n,now):
+	var tower=e.k in ["hq","turret"]
+	light.visible=true
+	light.light_energy=climate.night*(3.4 if tower else 2.4)
+	if tower:
+		light.position=n.position+Vector3.UP*(3.6 if e.k=="hq" else 2.8)
+		light.rotation=Vector3(-.64,now*.67+e.id,0)
+	else:
+		light.position=n.position-n.basis.z*1.25+Vector3.UP*.78
+		light.rotation=Vector3(-.24,n.rotation.y,0)
+
 func update(delta,alpha):
 	clock+=delta
+	var now=(sim.tick+alpha)/float(sim.RATE)
+	climate.update(0. if preview else now,detail)
+	var lit=0
+	var camera=get_viewport().get_camera_3d()
 	sand.set_shader_parameter("river_time",clock)
 	tracks.shader_material.set_shader_parameter("clock",clock)
 	timer+=delta
@@ -285,6 +338,9 @@ func update(delta,alpha):
 			continue
 		var p=e.prev.lerp(e.p,alpha) if not e.base else e.p
 		if not e.base and not e.air and e.r>0.5 and e.prev!=e.p: tracks.mark(e,p,clock,sim.nav.river_x(p.y))
+		if e.has("exit_tick") and sim.tick-e.exit_tick<7:
+			var progress=clampf((sim.tick+alpha-e.exit_tick)/7.,0,1)
+			p=e.exit_point.lerp(p,progress)
 		var stride=not e.base and not e.air and e.prev!=e.p
 		if stride:
 			state.travel+=e.prev.distance_to(e.p)*delta*sim.RATE
@@ -301,11 +357,20 @@ func update(delta,alpha):
 				state.motion=motion
 		n.position=xyz(p,3.8+0.12*sin(clock*3+e.id) if e.air else 0.066)
 		n.rotation.y=lerp_angle(n.rotation.y,angle(e),1-exp(-delta*(9.0 if e.r>0.8 else 15.0)))
-		if e.base: n.scale.y=1.0-0.91*e.build/e.duration
+		if climate.night>.01 and not distant and lit<lamps.size() and not e.build:
+			if ((e.k in ["hq","turret"] and not sim.teams[e.side].low) or (not e.base and not e.air and e.r>.5)) and camera.is_position_in_frustum(n.position):
+				light_unit(lamps[lit],e,n,now)
+				lit+=1
+		if e.base: update_building(state,e,now)
 		var part=state.part
 		if part:
 			match e.k:
-				"rig": part.visible=e.cargo>0
+				"rig":
+					part.visible=e.cargo>0
+					if part.visible:
+						var load_ratio=e.cargo/float(sim.capacity(e.side))
+						var filling=1.-maxf(0.,e.wait-alpha)/25.
+						part.scale=Vector3.ONE*.32*sqrt(load_ratio)*lerpf(.18,1.,filling)
 				"plant":
 					for fan in part.get_children(): fan.rotation.y=clock*5
 				"heli":
@@ -320,5 +385,46 @@ func update(delta,alpha):
 				burst(n.position+Vector3.UP*0.25+wake,dust if not e.air else Color("ffd051"),0.58,0.48,Vector3.UP*0.82+wake)
 				if close and stride and not sim.nav.road(p):
 					burst(n.position+wake+n.basis.x*0.52,dust,0.48,0.65,wake+Vector3.UP*0.48)
+	for i in range(lit,lamps.size()): lamps[i].visible=false
 	if particles.size(): update_particles(delta)
 	while debris.size() and debris.front()[1]<clock: debris.pop_front()[0].queue_free()
+
+func update_building(state:Visual,e,now:float):
+	var team=sim.teams[e.side]
+	var body=state.body
+	var live=not e.build and not team.low
+	if state.powered!=live:
+		state.powered=live
+		body.material_override.set_shader_parameter("powered",live)
+	if state.part: state.part.visible=not e.build
+	if state.door: state.door.visible=not e.build
+	if state.belt: state.belt.visible=not e.build
+	if state.scaffold:
+		var progress=1.-float(e.build)/e.duration
+		state.crane.rotation.y=-.83+.58*sin(now*1.6)
+		state.scaffold.visible=progress>.12 and progress<.9
+		var height=.36+body.mesh.get_aabb().size.y*smoothstep(.22,.94,progress)
+		body.material_override.set_shader_parameter("build_height",height if e.build else 100.)
+		if e.build: return
+		state.scaffold.queue_free()
+		state.crane.queue_free()
+		state.scaffold=null
+		state.crane=null
+	if state.door:
+		var open=1.-smoothstep(.72,1.33,now-e.get("door_tick",-100)/float(sim.RATE))
+		if e.queue:
+			var remaining=sim.duration(e.queue[0],e.side)-e.work
+			open=maxf(open,1.-smoothstep(0,9,remaining))
+		state.door.scale.y=maxf(.01,1.-open)
+	if state.belt:
+		var age=now-e.get("delivery_tick",-100)/float(sim.RATE)
+		state.parcel.visible=age<2.4
+		if state.parcel.visible:
+			state.parcel.position.x=lerpf(-.8,.8,clampf(age/2.4,0,1))
+	if not state.upgrade:
+		var tech=UPGRADES.get(e.k,"")
+		if tech and team.tech.has(tech):
+			state.upgrade=instance(models.model(tech,sim.faction(e.side)),body)
+			state.upgrade.position=Vector3(0,{"plant":3.55,"factory":3.36,"supply":2.46}[e.k],.77)
+
+const UPGRADES={"plant":"grid","factory":"automation","supply":"freight"}

@@ -58,7 +58,20 @@ func _init(f=0,enemy=1,map=0,level=1,duel=false,seed_value=1729):
 
 func faction(side): return rules.factions[teams[side].f]
 func price(k,side): return roundi(db[k].get("cost",0)*faction(side).price/5.0)*5
-func duration(k,side): return maxi(1,roundi(db[k].get("time",0)*RATE*faction(side).time))
+func duration(k,side):
+	var d=db[k]
+	var ticks=d.get("time",0)*RATE*faction(side).time
+	if not d.has("power") and not d.has("tech") and teams[side].tech.has("automation"):
+		ticks*=0.8
+	return maxi(1,roundi(ticks))
+
+func capacity(side):
+	var t=teams[side]
+	return int(rules.cargo)+(10 if t.f==2 else 0)+(50 if t.tech.has("freight") else 0)
+
+func grid_output(k,side):
+	return db[k].power+(8 if k=="plant" and teams[side].tech.has("grid") else 0)
+
 func alt(e): return 3.8 if e.air else (1.85 if e.base else 0.8)
 
 func add(k,side,p,building=false):
@@ -80,8 +93,14 @@ func add(k,side,p,building=false):
 
 func deploy(b,k):
 	var goal=b.rally if b.rally!=Vector2.ZERO else b.p+Vector2(6,-6)*(1-b.side*2)
-	var p=nav.nearest(b.p+b.p.direction_to(goal)*(b.r+1.6),goal)
+	var exit_dir=Vector2(0,1-2*b.side) if b.k=="factory" else b.p.direction_to(goal)
+	var p=nav.nearest(b.p+exit_dir*(b.r+1.6),goal)
 	var e=add(k,b.side,p)
+	if b.k=="factory":
+		b.door_tick=tick
+		e.exit_tick=tick
+		e.exit_point=b.p+exit_dir*2.15
+		e.facing=exit_dir
 	teams[e.side].pop+=1
 	if k!="rig": order([e.id],"advance",goal)
 	event("unit",p,b.side,k)
@@ -114,6 +133,8 @@ func requirement(k,side):
 	if d.has("need") and not t.has.has(d.need): return "Requires "+db[d.need].name
 	if d.has("tech"):
 		if t.tech.has(k): return "Researched"
+		if d.has("requires_tech") and not t.tech.has(d.requires_tech):
+			return "Requires "+db[d.requires_tech].name
 		if t.pending.has(k): return "Research in progress"
 	if price(k,side)>t.cash: return "Insufficient credits"
 	return ""

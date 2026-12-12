@@ -32,6 +32,37 @@ func model(k,team,r=1.0,distant=false,close=true):
 		"troop","lancer": soldier(k)
 		"tank","rig","siege","scout","aa": car(k)
 		"heli","jet","drone": aircraft(k)
+		"scaffold":
+			for a in [-1,1]:
+				for b in [-1,1]:
+					g.box(a,1.4,b,.045,2.8,.045,STEEL)
+					for j in 3:
+						var y=.42+j*.92
+						g.box(a,y,0,.066,.094,2, LAMP if j==2 else STEEL)
+						g.box(0,y,b,2,.094,.066,STEEL)
+						g.rod(Vector3(-1,y,b),Vector3(1,y+.86,b),.021,STEEL)
+			g.box(-.92,2.46,-.92,.17,4.92,.17,LAMP)
+		"jib":
+			g.box(.93,0,0,4.5,.16,.17,LAMP)
+			g.box(-.81,-.14,0,.69,.43,.55,DARK)
+			g.box(.12,.39,0,.25,.78,.26,STEEL)
+			g.rod(Vector3(.12,.77,0),Vector3(3.12,.08,0),.026,STEEL)
+			g.box(2.64,-.91,0,.037,1.82,.037,DARK)
+			g.box(2.64,-1.85,0,.48,.29,.49,trim,.04)
+		"shutter":
+			g.box(0,-1,0,2.24,2,.092,STEEL)
+			for j in 9: g.box(0,-.12-j*.21,.062,2.2,.048,.045,DARK)
+			g.box(0,-1.92,.068,2.24,.15,.056,LAMP)
+		"belt":
+			g.box(0,0,0,1.9,.09,.55,DARK)
+			for j in 12: g.box(-.88+j*.16,.061,0,.056,.055,.5,STEEL)
+		"parcel":
+			g.box(0,0,0,.41,.29,.42,trim,.04)
+			for x in [-.12,.12]: g.box(x,0,0,.052,.31,.44,LAMP)
+		"grid","automation","freight":
+			for j in 3:
+				g.box((j-1)*.34,0,0,.29,.47,.59,STEEL,.045)
+				g.box((j-1)*.34,.26,0,.28,.09,.53,MINT_GLASS if k=="grid" else LAMP)
 		"tail":
 			for i in 3: g.box(0,0,0,0.06,0.88,0.088,STEEL,0,1,Vector3(i*PI/3,0,0))
 		"rotor":
@@ -286,7 +317,8 @@ func structure(k,r):
 				g.box(x*w*0.34,height+0.55,-0.29,0.39,0.1,w-0.77,trim)
 				g.box(x*w*0.34,height/2+0.35,w*0.5-0.52,0.38,height,0.49,trim)
 			g.box(0,height*0.47+0.34,w*0.5-0.54,w*0.55,height*0.91,0.16,DARK)
-			for i in 5: g.box(0,0.51+i*height*0.162,w*0.5-0.43,w*0.51,0.07,0.1,STEEL)
+			if k!="factory":
+				for i in 5: g.box(0,0.51+i*height*0.162,w*0.5-0.43,w*0.51,0.07,0.1,STEEL)
 			for a in [-1,1]:
 				g.box(a*w*0.245,height+0.17,w*0.5-0.37,0.34,0.12,0.12,LAMP,0.03)
 				for j in 3:

@@ -89,6 +89,37 @@ func _init():
 		restored.step()
 	check(a.entities==restored.entities and a.teams==restored.teams and a.shots==restored.shots and a.rng.state==restored.rng.state,"deterministic continuation")
 	check(a.fog[0].get_data()==restored.fog[0].get_data() and a.fog[1].get_data()==restored.fog[1].get_data(),"save preserves explored terrain and current sight")
+	# Industrial research and deliveries
+	var industry=Sim.new()
+	var company=industry.teams[0]
+	company.cash=10000
+	var station=industry.add("plant",0,Vector2(12,86))
+	var research=industry.add("lab",0,Vector2(36,83))
+	var nexus=industry.add("core",0,Vector2(32,92))
+	industry.refresh()
+	var original_power=company.supply
+	var original_time=industry.duration("tank",0)
+	var original_load=industry.capacity(0)
+	check(not industry.enqueue(nexus,"automation") and not industry.enqueue(nexus,"freight"),"nexus research requires lab prerequisites")
+	for k in ["grid","yield","automation","freight"]:
+		var facility=research if k in ["grid","yield"] else nexus
+		check(industry.enqueue(facility,k),"unlock "+k)
+		facility.work=industry.duration(k,0)-1
+		industry.economy.progress(industry,facility)
+		industry.refresh()
+	check(company.supply==original_power+8 and industry.grid_output(station.k,0)==40,"grid tuning updates existing plants")
+	check(industry.duration("tank",0)==roundi(original_time*.8) and industry.duration("plant",0)==s.duration("plant",0),"automation speeds production only")
+	var hauler=industry.entities[2]
+	hauler.seam=0
+	hauler.p=industry.nav.seams[0].p
+	var stock=industry.nav.seams[0].ore
+	industry.economy.collect(industry,hauler)
+	check(hauler.cargo==original_load+50 and stock-industry.nav.seams[0].ore==hauler.cargo,"freight withdraws exact ore load")
+	var depot=industry.add("supply",0,hauler.p+Vector2(3,0))
+	hauler.wait=0
+	industry.economy.collect(industry,hauler)
+	check(company.earned==roundi((original_load+50)*1.4) and depot.has("delivery_tick"),"local delivery applies extraction bonus once")
+	check(Store.save_match(industry,v,path) and Store.restore(v,path).teams[0].tech==company.tech,"industrial upgrades survive save and restore")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	v.free()
 	print("CHECK FAILURES ",failures)

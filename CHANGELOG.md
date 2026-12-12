@@ -1,5 +1,11 @@
 # Change history
 
+## 0.7.0 · 12 December 2026
+
+- Added a six-minute day, regional forecasts, moving mist, rain, snow, blowing sand, wet terrain highlights, vehicle lights and rotating searchlights.
+- Added construction phases, cranes, factory shutters, vehicle rollouts, loading animations and supply hub conveyors.
+- Added Grid tuning, Freight and Automation to the shared research tree, with visible equipment on upgraded facilities.
+
 ## 0.6.0 · 12 December 2026
 
 - Right-click now issues orders by default. Left-click selects units and right-drag scrolls. Classic and Alternate remain available in Settings.

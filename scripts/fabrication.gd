@@ -143,7 +143,7 @@ func building(k,r):
 					g.box(a*1.13,1.34,2.2,0.11,1.7,0.13,shade)
 				g.box(0,2.51,2.08,3.35,0.23,0.72,SLATE,0.08)
 				for j in 12: g.box((j-5.5)*0.24,2.51,2.45,0.105,0.22,0.036,AMBER,0,1,Vector3(0,0,-0.47))
-				for j in 6: g.box((j-2.5)*0.38,1.91,2.13,0.31,0.16,0.085,GLASS)
+
 			else:
 				for a in [-1,1]: crate(Vector3(a*1.38,0.34,1.24),0.48,shade)
 				if k=="supply":

@@ -370,6 +370,7 @@ func run(g):
 	await mouse_checks(g)
 	await speed_checks(g)
 	await scenery_checks(g)
+	await industry_checks(g)
 	print("PLAY FAILURES ",failures)
 	g.set_process(false)
 	await g.sound.drain()
@@ -558,3 +559,61 @@ func scenery_checks(g):
 		g.hud.queue_redraw()
 		g.world.update(0,0)
 		await snap(shot[2])
+
+func industry_checks(g):
+	g.theater=3
+	g.start()
+	g.set_process(false)
+	var s=g.sim
+	var w=g.world
+	var factory=s.add("factory",0,Vector2(31,90),true)
+	var plant=s.add("plant",0,Vector2(31,83))
+	var supply=s.add("supply",0,Vector2(25,92))
+	s.refresh()
+	s.vision()
+	g.cam.zoom=18
+	g.cam.snap()
+	g.cam.center_at(Vector2(28,87),true)
+	g.select([factory.id])
+	factory.build=roundi(factory.duration*.53)
+	w.update(0,0)
+	var state=w.nodes[factory.id]
+	check(state.scaffold.visible and not state.door.visible,"frame phase shows scaffold and crane")
+	g.hud.queue_redraw()
+	await snap("frame")
+	factory.build=0
+	factory.hp=factory.maxhp
+	s.teams[0].tech={"grid":true,"automation":true,"freight":true}
+	s.refresh()
+	s.enqueue(factory,"tank")
+	factory.work=s.duration("tank",0)-1
+	s.tick=440
+	supply.delivery_tick=430
+	w.update(.1,0)
+	check(not state.scaffold and state.door.scale.y<.1,"factory shutter opens at production end")
+	check(w.nodes[plant.id].upgrade and w.nodes[supply.id].upgrade and state.upgrade,"visible industrial upgrades")
+	check(w.nodes[supply.id].parcel.visible,"delivered cargo travels on supply belt")
+	check(w.climate.wet>.9 and w.climate.streaks.visible,"meadow rain and wet terrain")
+	g.hud.queue_redraw()
+	await snap("rain")
+	s.economy.progress(s,factory)
+	var unit=s.entities[s.next_id-1]
+	w.update(0,0)
+	check(unit.k=="tank" and w.display_point(unit).distance_to(factory.p)<3,"new vehicle emerges through the bay")
+	s.tick+=15
+	w.update(.1,0)
+	check(w.display_point(unit)==unit.p and state.door.scale.y==1,"vehicle clears shutter")
+	for shot in [[137,"mist"],[148,"sunset"],[218,"night"]]:
+		s.tick=shot[0]*s.RATE
+		w.update(.1,0)
+		g.hud.queue_redraw()
+		await snap(shot[1])
+	check(w.climate.night>.95 and w.lamps[0].visible,"night lights enabled")
+	for shot in [[0,"Sandstorm"],[2,"Snow"]]:
+		g.theater=shot[0]
+		g.start()
+		g.sim.tick=440
+		g.world.update(.1,0)
+		g.hud.queue_redraw()
+		check(g.world.climate.weather==shot[1] and g.world.climate.strength>.9,"regional "+shot[1])
+		await snap(shot[1])

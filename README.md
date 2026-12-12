@@ -1,4 +1,4 @@
-# COMMAND HORIZON · 0.6.0
+# COMMAND HORIZON · 0.7.0
 
 A single-player, 3D base-building RTS for Windows and Linux. Win by destroying the opposing command HQ. You lose when yours falls.
 
@@ -7,6 +7,24 @@ Left-click to select and right-click to give orders. Left-click empty ground to 
 ## Game speed
 
 Choose **Settings → Game speed** from the main menu or pause menu. During play, click **−** or **+** below the clock to change speed from 0.5× to 2× in 0.25× steps. Click the multiplier to return to 1×. The game remembers your choice. The clock tracks match time while camera movement and mouse input keep their usual speed.
+
+## Weather and local time
+
+The top bar shows local time and the forecast. Each match starts at 09:00. A full day takes six minutes of match time, with sunset around 02:15 on the match clock and sunrise around 05:15. Pausing freezes the forecast. Loading a match restores its time of day. Weather changes the visuals while sight range and unit performance stay the same.
+
+For an early rain shower, start Alder Valley and watch the roads after 00:18. Try Frostline Pass for snow or Saffron Divide for blowing sand. At night, vehicle lamps, rotating searchlights and lit windows help distinguish units and buildings. The renderer limits projected light cones to four visible sources at a time.
+
+## Production and research
+
+Construction progresses through foundation, frame and fitting out. Motor works open their shutters before a vehicle rolls out. Watch a hauler load at an ore seam, then follow it to a supply hub to see the delivery move along the belt.
+
+| Facility | Research | Prerequisite | Benefit |
+| --- | --- | --- | --- |
+| Field lab | Grid tuning | None | Each flux plant supplies 40 power, up from 32 |
+| Tech nexus | Freight | Extraction at the field lab | Each hauler carries 50 extra ore per trip |
+| Tech nexus | Automation | Grid tuning at the field lab | Unit production takes 20% less time |
+
+Select a completed lab or nexus and open **Orders**. Hover over a locked research card to see what is missing. Each upgrade applies to existing and future units or buildings. Research is permanent for the match and survives saving and loading.
 
 ## Launch
 

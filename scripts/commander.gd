@@ -121,7 +121,8 @@ func production(s,b,count,reserve):
 			"lab","core":
 				if team.cash>500 or s.tick>950:
 					for tech in s.db[k].make:
-						if not team.tech.has(tech):
+						var prerequisite=s.db[tech].get("requires_tech","")
+						if not team.tech.has(tech) and (not prerequisite or team.tech.has(prerequisite)):
 							u=tech
 							break
 			"camp":

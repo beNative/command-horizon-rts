@@ -5,10 +5,10 @@
  "camp":{"name":"Barracks","cost":350,"hp":880,"r":2,"power":-5,"time":7,"make":["troop","lancer"],"info":"Trains infantry and heavy teams."},
  "factory":{"name":"Motor works","cost":750,"hp":1350,"r":3,"power":-10,"time":13,"need":"plant","make":["scout","tank","aa","siege"],"info":"Builds armored ground units."},
  "turret":{"name":"Watchtower","cost":450,"hp":880,"r":1.4,"power":-7,"time":9,"need":"camp","range":12,"damage":33,"rate":7,"type":"bolt","info":"Powered defense against ground and air."},
- "lab":{"name":"Field lab","cost":650,"hp":850,"r":2,"power":-7,"time":12,"need":"factory","make":["armor","focus","yield"],"info":"Research permanent army and economy upgrades."},
+ "lab":{"name":"Field lab","cost":650,"hp":850,"r":2,"power":-7,"time":12,"need":"factory","make":["armor","focus","yield","grid"],"info":"Research permanent army and economy upgrades."},
  "radar":{"name":"Radar array","cost":420,"hp":680,"r":1.6,"power":-6,"time":8,"see":30,"need":"plant","info":"Reveals distant contacts and detects cloaked scouts."},
  "strip":{"name":"Airfield","cost":850,"hp":1100,"r":3,"power":-12,"time":15,"need":"radar","make":["heli","jet","drone"],"info":"Deploys airborne units across cliffs."},
- "core":{"name":"Tech nexus","cost":900,"hp":1200,"r":2,"power":-9,"time":15,"need":"lab","make":["drive"],"info":"Unlocks jets and speed research."},
+ "core":{"name":"Tech nexus","cost":900,"hp":1200,"r":2,"power":-9,"time":15,"need":"lab","make":["drive","freight","automation"],"info":"Unlocks jets, Overdrive, Freight and Automation."},
  "rig":{"name":"Hauler","cost":320,"hp":200,"speed":4,"time":6,"r":0.74,"class":"light","info":"Automatically harvests and returns ore. Right-click a seam to assign."},
  "troop":{"name":"Ranger","cost":90,"hp":78,"speed":3.4,"time":3,"r":0.36,"class":"foot","range":7,"damage":13,"rate":5,"type":"pulse","info":"Cheap infantry. Strong against infantry and light vehicles."},
  "lancer":{"name":"Lancer","cost":170,"hp":84,"speed":3,"time":4,"r":0.4,"class":"foot","range":9,"damage":50,"rate":14,"type":"pierce","info":"Counters heavy armor. Vulnerable to Rangers."},
@@ -22,5 +22,8 @@
  "armor":{"name":"Plating","tech":true,"cost":550,"time":16,"info":"All mobile units take 20% less damage."},
  "focus":{"name":"Overcharge","tech":true,"cost":650,"time":18,"info":"Increase outgoing damage by 20%."},
  "yield":{"name":"Extraction","tech":true,"cost":400,"time":12,"info":"Gain 40% extra credits from each delivery."},
+ "grid":{"name":"Grid tuning","tech":true,"cost":420,"time":12,"info":"Each existing and future flux plant generates 8 extra power."},
+ "freight":{"name":"Freight","tech":true,"requires_tech":"yield","cost":500,"time":14,"info":"Haulers carry 50 more ore per trip. Requires Extraction."},
+ "automation":{"name":"Automation","tech":true,"requires_tech":"grid","cost":750,"time":18,"info":"Cut unit production times by 20%. Requires Grid tuning."},
  "drive":{"name":"Overdrive","tech":true,"cost":700,"time":16,"info":"Increase movement speed by 25%."}
 }

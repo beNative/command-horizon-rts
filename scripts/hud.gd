@@ -355,7 +355,7 @@ func topbar():
 	box(0,60,vw,2,EDGE)
 	logo(Vector2(44,30),0.84,accent)
 	label(82,27,s.faction(0).name.to_upper(),18)
-	label(82,47,s.maps[s.theater].name.to_upper(),16,MUTED,MONO)
+	label(82,47,s.maps[s.theater].name.to_upper() if vw>=1550 else game.world.climate.caption,16,MUTED,MONO)
 	var income=0
 	for entry in team.receipts: income+=entry[1]
 	var items=[[306,"CREDITS",str(team.cash),GOLD],[472,"LAST 60 S","+"+str(income),MINT],[636,"POWER","%d / %d"%[team.demand,team.supply],RED if team.low else MINT],[807,"UNITS","%d / %d"%[team.pop,s.rules.max_units],PAPER]]
@@ -366,8 +366,8 @@ func topbar():
 		label(a[0],22,a[1],15,MUTED,MONO)
 		label(a[0],48,a[2],20 if vw<1200 else 24,a[3],MONO)
 	if vw>=1550:
-		label(1004,37,"◆",18,GOLD)
-		label(1031,38,"Destroy the hostile HQ",19)
+		label(1004,23,game.world.climate.caption,16,GOLD,MONO)
+		label(1004,47,"Destroy the hostile HQ",17)
 	region(Vector2(vw-1600,0))
 	mid(1291,23,105,duration(),21,PAPER,MONO)
 	button("slower",1291,29,25,25,"−","Slow down",false,game.game_speed>game.GAME_SPEEDS.front())
@@ -500,7 +500,7 @@ func deck():
 		bar(272,773,status-40,8,hp/total,MINT if hp/total>0.33 else RED)
 		label(272,802,"%d / %d HP"%[ceil(hp),total],16,MUTED,MONO)
 		if obj.build:
-			label(272,841,"Constructing    %d%%"%[100-100.0*obj.build/obj.duration],18,GOLD)
+			label(272,841,"%s   %d%%"%[game.world.build_phase(obj),100-100.0*obj.build/obj.duration],18,GOLD)
 			bar(272,858,status-40,8,1.0-float(obj.build)/obj.duration,GOLD)
 		elif obj.queue.size():
 			var k=obj.queue[0]
@@ -511,12 +511,17 @@ func deck():
 			bar(272,856,status-40,8,float(obj.work)/s.duration(k,0),GOLD)
 		elif obj.base:
 			label(272,836,"Repairing" if obj.repair else ("Offline" if obj.k=="turret" and team.low else "Operational"),18,MINT)
-			label(272,865,("LEFT-CLICK  /  RALLY" if game.left_orders else "RIGHT-CLICK  /  RALLY") if s.db[obj.k].has("make") else "GRID   %d"%s.db[obj.k].power,16,MUTED,MONO)
+			var status_line="GRID   %d"%s.grid_output(obj.k,0)
+			if obj.k in ["lab","core"]:
+				status_line="RESEARCH   %d / 7"%team.tech.size()
+			elif s.db[obj.k].has("make"):
+				status_line="LEFT-CLICK  /  RALLY" if game.left_orders else "RIGHT-CLICK  /  RALLY"
+			label(272,865,status_line,16,MUTED,MONO)
 		else:
 			var queued=" +%d"%obj.waypoints.size() if obj.waypoints.size() else ("" if narrow else "  /  %d KILLS"%kills)
 			label(272,831,obj.mode.to_upper()+queued,16,MINT,MONO)
 			button("follow",status+139,809,99,32,"Tracking" if cam.following else "Follow  C","Follow selected units   •   C",cam.following)
-			label(272,862,"CARGO   "+str(obj.cargo) if obj.k=="rig" else ("VETERANCY   "+str(mini(3,kills)) if game.chosen.size()==1 else "SHIFT + CLICK  /  ADD"),17,GOLD,MONO)
+			label(272,862,"CARGO %d/%d"%[obj.cargo,s.capacity(0)] if obj.k=="rig" else ("VETERANCY   "+str(mini(3,kills)) if game.chosen.size()==1 else "SHIFT + CLICK  /  ADD"),17,GOLD,MONO)
 	var grid_x=left+12
 	var grid_y=740
 	var height=63
@@ -541,7 +546,7 @@ func deck():
 		if not obj.build:
 			for k in s.db[obj.k].get("make",[]):
 				if not s.db[k].has("only") or s.db[k].only==team.f: list.append(k)
-			if s.db[obj.k].has("make"): list.append("rally")
+			if s.db[obj.k].has("make") and obj.k not in ["lab","core"]: list.append("rally")
 			list.append("repair")
 			if obj.k=="supply" and team.f==2: list.append("relocate")
 		if obj.k!="hq": list.append("sell")
@@ -589,6 +594,7 @@ func card(k,x,y,obj,w,h):
 		if not k in s.BUILD and obj.queue.size()>=6: reason="Queue full"
 		color=GOLD
 		tip=d.info+"    "+str(s.duration(k,0)/10.0)+" s"
+		if k=="plant": tip="Generates %d power   •   %d s"%[s.grid_output(k,0),ceili(s.duration(k,0)/10.0)]
 		if d.has("power") and d.power<0: tip+="    "+str(ceili(-d.power*s.faction(0).power))+" power"
 		if reason: tip=reason+"  •  "+tip
 	else:

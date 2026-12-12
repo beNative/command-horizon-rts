@@ -4,9 +4,13 @@ func run(game):
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--map="):
 			game.theater=clampi(int(arg.trim_prefix("--map=")),0,game.sim.maps.size()-1)
+	if "--night-rain" in OS.get_cmdline_user_args(): game.theater=3
 	game.start()
 	var sim=game.sim
 	sim.bots.clear()
+	# Stage peak precipitation after dusk without waiting for a full cycle.
+	var storm="--night-rain" in OS.get_cmdline_user_args()
+	if storm: sim.tick=218*sim.RATE
 	for side in 2:
 		var ids=[]
 		for i in 100:
@@ -16,7 +20,7 @@ func run(game):
 			ids.append(e.id)
 		sim.order(ids,"advance",sim.HQ[1-side])
 	game.cam.goal=Vector2(56,56)
-	game.cam.zoom=47
+	game.cam.zoom=32 if storm else 47
 	game.cam.update(1,false)
 	game.debug=true
 	for i in 15: await get_tree().process_frame
@@ -35,7 +39,7 @@ func run(game):
 		draws+=Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 	var seconds=(Time.get_ticks_usec()-start)/1000000.0
 	times.sort()
-	print(JSON.stringify({"map":sim.maps[sim.theater].name,"p95_ms":times[floori(frames*0.95)],"p99_ms":times[floori(frames*0.99)],"msaa":game.samples,"vsync":game.vsync,"dpi":DisplayServer.screen_get_dpi(game.monitor),"ui_scale":game.ui_scale,"canvas":str(game.hud.size),"draws_per_frame":draws/frames,"scale_3d":get_viewport().scaling_3d_scale,"resolution":str(DisplayServer.window_get_size()),"units_start":begin_count,"units_end":sim.teams[0].pop+sim.teams[1].pop,"frames":frames,"seconds":seconds,"fps":frames/seconds,"renderer":RenderingServer.get_video_adapter_name()}))
+	print(JSON.stringify({"weather":game.world.climate.caption,"zoom":game.cam.zoom,"map":sim.maps[sim.theater].name,"p95_ms":times[floori(frames*0.95)],"p99_ms":times[floori(frames*0.99)],"msaa":game.samples,"vsync":game.vsync,"dpi":DisplayServer.screen_get_dpi(game.monitor),"ui_scale":game.ui_scale,"canvas":str(game.hud.size),"draws_per_frame":draws/frames,"scale_3d":get_viewport().scaling_3d_scale,"resolution":str(DisplayServer.window_get_size()),"units_start":begin_count,"units_end":sim.teams[0].pop+sim.teams[1].pop,"frames":frames,"seconds":seconds,"fps":frames/seconds,"renderer":RenderingServer.get_video_adapter_name()}))
 	await RenderingServer.frame_post_draw
 	var folder=OS.get_environment("CH_SCREENSHOTS")
 	if folder=="": folder="user://"

@@ -1,4 +1,7 @@
 shader_type spatial;
+global uniform vec4 sky_state;
+uniform float build_height=100.;
+uniform bool powered=true;
 uniform sampler2D sight : filter_linear,repeat_disable;
 uniform sampler2D soil_shade : filter_linear_mipmap,repeat_disable;
 uniform sampler2D sediment : filter_linear_mipmap,repeat_enable;
@@ -57,6 +60,7 @@ void vertex(){
 		}
 	}
 
+	VERTEX.y-=.975*max(0.,VERTEX.y-build_height);
 	local_pos=VERTEX;
 	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
@@ -157,7 +161,14 @@ void fragment(){
 		}
 	}
 	// Broad, slow cloud shadows bind buildings and ground to the same light.
-	float cloud=noise(p*.072+vec2(TIME*.012,TIME*.006));
+	float cloud=noise(p*.072+sky_state.w*vec2(.012,.006));
+	if(terrain && sky_state.y>.001 && abs(world.y)<.06){
+		float pool=smoothstep(.35,.68,noise(p*.74)+noise(p*4.)*.18)*sky_state.y;
+		gloss=mix(gloss,.12,pool);
+		vec3 reflected=reflect(-VIEW,NORMAL);
+		float sky=noise(p*.2+reflected.xy*.84);
+		base=mix(base,base*.69+vec3(.18,.23,.29)*sky,pool);
+	}
 	base*=1.-.145*smoothstep(.44,.8,cloud);
 	if(!OUTPUT_IS_SRGB){base=pow(base,vec3(2.2));}
 	float v=preview?1.:texture(sight,(p+.5)/113.).r;
@@ -165,5 +176,11 @@ void fragment(){
 	if(p.x<0.||p.y<0.||p.x>112.||p.y>112.) f*=.23;
 	ALBEDO=base*tint*mix(vec3(.048,.074,.11),vec3(1.),f);
 	EMISSION=vec3(.032,.055,.091)*(1.-f);
+	if(powered && sky_state.x>.001){
+		float lamp=step(.81,COLOR.r)*step(.57,COLOR.g)*(1.-step(.48,COLOR.b));
+		float glass=step(COLOR.r+.065,COLOR.b)*step(COLOR.b,.35)*step(.13,COLOR.g);
+		float light=lamp+.52*glass*step(.38,world.y);
+		EMISSION+=vec3(1.,.73,.34)*light*f*sky_state.x;
+	}
 	ROUGHNESS=gloss;
 }

@@ -16,7 +16,7 @@ func power(s):
 			team.pending[item]=true
 		if e.build>0: continue
 		team.has[e.k]=true
-		var net=s.db[e.k].power
+		var net=s.grid_output(e.k,e.side)
 		if net>0: team.supply+=net
 		else: team.demand+=ceili(-net*s.faction(e.side).power)
 	for team in s.teams: team.low=team.demand>team.supply
@@ -39,6 +39,7 @@ func collect(s,e):
 			team.cash+=income
 			team.earned+=income
 			team.receipts.append([s.tick,income])
+			hub.delivery_tick=s.tick
 			e.cargo=0
 			e.wait=8
 			s.event("income",e.p,e.side,income)
@@ -56,7 +57,7 @@ func collect(s,e):
 	if e.seam<0: return
 	var seam=seams[e.seam]
 	if e.p.distance_to(seam.p)<2.4:
-		e.cargo=mini(seam.ore,s.rules.cargo+(10 if team.f==2 else 0))
+		e.cargo=mini(seam.ore,s.capacity(e.side))
 		seam.ore-=e.cargo
 		e.wait=25
 	else: s.walk(e,seam.p)

@@ -67,3 +67,9 @@ Navigation samples the river centerline at each row. Crossings flatten the curve
 The landscape builder bakes separate batches for distant silhouettes and close detail. It creates ridged sandstone, rounded wooded slopes, snow caps, shore rocks and basalt pillars. The scenery builder supplies branching deciduous trees, firs, cottages, yard clutter, silos, cargo stacks, gantry cranes and timber or arch bridges. The terrain shader mixes a second soil color, ground cover, field boundaries, concrete seams, animated water and cloud shadows. The simulation uses its own RNG independently of the visual generators.
 
 Geometry reserves UV.x for joint IDs and UV.y for wheel pivots, stride signs, tread offsets and wind weights. Each unit shares cached meshes and has a material that stores travel, stride, damage and suspension. Animation uses match time. Detail presets adjust the thresholds for switching meshes and hiding small scenery while preserving resolution and MSAA.
+
+## Climate and industry
+
+Climate derives local time, sun direction and the regional forecast from the simulation tick plus the interpolation fraction. It publishes darkness, wetness, weather strength and time through the sky_state shader global. One instanced precipitation layer and a moving haze layer sit behind the HUD. Wet surfaces use specular highlights and a sky approximation. The four projected lights are pooled and limited to visible entities.
+
+Industrial prerequisites refer to completed research IDs. The simulation computes effective power, vehicle capacity and production duration for both teams. Factory exits and supply deliveries carry tick stamps in the existing entity save data. The renderer uses them to animate shutters, vehicle rollouts and parcels without advancing game state.
